@@ -20,6 +20,6 @@ public class Role {
     @JoinColumn(name = "company_id")
     private Company company;
 
-    @Column(nullable = false)
+    @Column(nullable = false,length = 50)
     private String name;
 }
