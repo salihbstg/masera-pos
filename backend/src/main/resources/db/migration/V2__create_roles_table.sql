@@ -8,5 +8,7 @@ CREATE TABLE roles
         FOREIGN KEY (company_id)
             REFERENCES companies (uuid),
     constraint uk_role_company_name
-        UNIQUE (company_id, name)
+        UNIQUE (company_id, name),
+    constraint uk_roles_company_uuid
+        UNIQUE (company_id, uuid)
 );

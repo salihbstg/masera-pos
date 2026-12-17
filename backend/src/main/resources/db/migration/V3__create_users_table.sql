@@ -13,9 +13,9 @@ CREATE TABLE users
     constraint fk_users_company
         FOREIGN KEY (company_id)
             REFERENCES companies (uuid),
-    constraint fk_users_role
-        FOREIGN KEY (role_id)
-            REFERENCES roles (uuid),
+    constraint fk_users_company_role
+        FOREIGN KEY (company_id, role_id)
+            REFERENCES roles (company_id, uuid),
     constraint fk_users_user
         FOREIGN KEY (created_by)
             REFERENCES users (uuid),

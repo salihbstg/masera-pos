@@ -7,6 +7,12 @@ import com.maserapos.company.entity.Company;
 import com.maserapos.company.mapper.CompanyMapper;
 import com.maserapos.company.repository.CompanyRepository;
 import com.maserapos.company.service.CompanyService;
+import com.maserapos.role.dto.CreateRoleRequest;
+import com.maserapos.role.dto.RoleResponse;
+import com.maserapos.role.entity.Role;
+import com.maserapos.role.service.RoleService;
+import com.maserapos.user.dto.CreateUserRequest;
+import com.maserapos.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +29,8 @@ public class CompanyServiceImpl implements CompanyService {
 
     private final CompanyRepository companyRepository;
     private final CompanyMapper companyMapper;
+    private final UserService userService;
+    private final RoleService roleService;
 
     @Override
     @Transactional
@@ -36,12 +44,13 @@ public class CompanyServiceImpl implements CompanyService {
         if (phone != null && companyRepository.existsByPhone(phone)) {
             throw phoneConflict();
         }
-
         Company company = companyMapper.toEntity(request);
         company.setCompanyName(request.companyName().trim());
         company.setContactEmail(email);
         company.setPhone(phone);
-        return companyMapper.toResponse(companyRepository.save(company));
+        Company savedCompany=companyRepository.save(company);
+        createRootUser(savedCompany.getUuid(),request.password());
+        return companyMapper.toResponse(savedCompany);
     }
 
     @Override
@@ -115,5 +124,22 @@ public class CompanyServiceImpl implements CompanyService {
 
     private ResponseStatusException phoneConflict() {
         return new ResponseStatusException(HttpStatus.CONFLICT, "Bu telefon ile kayıtlı bir şirket zaten var.");
+    }
+    private void createRootUser(UUID companyUuid,String password){
+        RoleResponse roleResponse = roleService.createRole(
+                new CreateRoleRequest(
+                        companyUuid,
+                        "owner")
+        );
+        userService.createUser(
+                new CreateUserRequest(
+                        companyUuid,
+                        "owner",
+                        password,
+                        roleResponse.uuid(),
+                        null
+                )
+        );
+
     }
 }

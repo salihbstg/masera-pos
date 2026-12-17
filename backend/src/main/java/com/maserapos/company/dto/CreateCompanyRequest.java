@@ -13,6 +13,9 @@ public record CreateCompanyRequest(
         @Email(message = "Geçersiz email formatı.")
         @Size(max = 50, message = "Email en fazla 50 karakter olabilir.")
         String contactEmail,
+        @NotBlank(message = "Şifre boş olamaz.")
+        @Size(min = 8, max = 72, message = "Şifre 8-72 karakter arasında olmalıdır.")
+        String password,
         @Pattern(regexp = "^\\+?[0-9]{10,12}$", message = "Geçersiz telefon formatı.")
         String phone
 ) {
