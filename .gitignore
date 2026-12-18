@@ -1,0 +1,15 @@
+### IntelliJ IDEA ###
+.idea/
+*.iml
+
+### Environment ###
+.env
+*.env
+.env.*
+!.env.example
+
+### Build ###
+target/
+
+### OS ###
+.DS_Store
