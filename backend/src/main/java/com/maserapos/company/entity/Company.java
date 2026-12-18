@@ -24,6 +24,7 @@ public class Company {
 
     @Column(unique = true)
     String phone;
+
     @Column(nullable = false, unique = true)
     private UUID portalAddress;
 
