@@ -2,13 +2,22 @@ package com.maserapos.exception;
 
 import com.maserapos.company.exception.CompanyAlreadyExistsException;
 import com.maserapos.company.exception.CompanyNotFoundException;
+import com.maserapos.permission.exception.ConflictingPermissionException;
+import com.maserapos.permission.exception.PermissionSelfLockoutException;
+import com.maserapos.permission.exception.UnknownPermissionException;
 import com.maserapos.role.exception.DuplicateRoleNameException;
+import com.maserapos.role.exception.OwnerProtectedException;
 import com.maserapos.role.exception.RoleCompanyNotFoundException;
 import com.maserapos.role.exception.RoleInUseException;
 import com.maserapos.role.exception.RoleNotFoundException;
+import com.maserapos.security.authentication.InvalidCurrentPasswordException;
+import com.maserapos.security.config.SecurityErrorHandler;
+import com.maserapos.security.ratelimit.TooManyLoginAttemptsException;
 import com.maserapos.user.exception.DuplicateUsernameException;
 import com.maserapos.user.exception.InvalidCreatorException;
 import com.maserapos.user.exception.InvalidUserRoleException;
+import com.maserapos.user.exception.SelfDeactivationException;
+import com.maserapos.user.exception.SelfPasswordUpdateException;
 import com.maserapos.user.exception.UserCompanyNotFoundException;
 import com.maserapos.user.exception.UserNotFoundException;
 import com.maserapos.user.exception.UserRoleNotFoundException;
@@ -16,18 +25,21 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.time.Instant;
@@ -77,7 +89,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             CompanyAlreadyExistsException.class,
             DuplicateRoleNameException.class,
             RoleInUseException.class,
-            DuplicateUsernameException.class
+            DuplicateUsernameException.class,
+            SelfDeactivationException.class,
+            SelfPasswordUpdateException.class,
+            OwnerProtectedException.class,
+            PermissionSelfLockoutException.class
     })
     ResponseEntity<Object> handleConflict(RuntimeException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), path(request), null);
@@ -85,7 +101,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({
             InvalidUserRoleException.class,
-            InvalidCreatorException.class
+            InvalidCreatorException.class,
+            InvalidCurrentPasswordException.class,
+            UnknownPermissionException.class,
+            ConflictingPermissionException.class,
+            InvalidSortPropertyException.class
     })
     ResponseEntity<Object> handleBadRequest(RuntimeException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), path(request), null);
@@ -93,9 +113,37 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     // ---- Genel exception'lar ----
 
-    @ExceptionHandler(ResponseStatusException.class)
-    ResponseEntity<Object> handleResponseStatusException(ResponseStatusException ex, HttpServletRequest request) {
-        return buildResponse(ex.getStatusCode(), ex.getReason(), path(request), null);
+    @ExceptionHandler(BadCredentialsException.class)
+    ResponseEntity<Object> handleBadCredentialsException(BadCredentialsException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), path(request), null);
+    }
+
+    // Eksik/bozuk JWT kimlik verisi (CurrentUserService): 500 değil 401. Ayrıntı istemciye verilmez.
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<Object> handleAuthenticationException(AuthenticationException ex, HttpServletRequest request) {
+        log.warn("Geçersiz kimlik doğrulama verisi: {}", ex.getMessage());
+        return buildResponse(HttpStatus.UNAUTHORIZED, SecurityErrorHandler.UNAUTHORIZED_MESSAGE, path(request), null);
+    }
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    ResponseEntity<Object> handleTooManyLoginAttempts(TooManyLoginAttemptsException ex, HttpServletRequest request) {
+        ResponseEntity<Object> response = buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), path(request), null);
+        return ResponseEntity.status(response.getStatusCode())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(response.getBody());
+    }
+
+    // Kimliği doğrulanmış ama yetkisi olmayan kullanıcı. Eksik izin istemciye söylenmez.
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.FORBIDDEN, SecurityErrorHandler.FORBIDDEN_MESSAGE, path(request), null);
+    }
+
+    // Geçersiz sort alanı (?sort=doesNotExist): istemci hatası, 500 değil.
+    @ExceptionHandler(PropertyReferenceException.class)
+    ResponseEntity<Object> handlePropertyReference(PropertyReferenceException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST,
+                "Geçersiz sıralama alanı: " + ex.getPropertyName(), path(request), null);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)

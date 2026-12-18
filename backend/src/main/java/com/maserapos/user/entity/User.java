@@ -5,6 +5,7 @@ import com.maserapos.role.entity.Role;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -18,6 +19,8 @@ import java.util.UUID;
 })
 @Getter
 @Setter
+// Yalnızca değişen kolonlar yazılır: eşzamanlı bir ad/rol/durum güncellemesi, yeni şifreyi ve tokenVersion'ı eskisiyle ezmez.
+@DynamicUpdate
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -32,6 +35,10 @@ public class User {
 
     @Column(nullable = false, length = 100)
     private String password;
+
+    // Şifre değişince UserRepository.incrementTokenVersion ile artar; eski JWT'ler geçersiz kalır.
+    @Column(nullable = false)
+    private int tokenVersion;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id", nullable = false)

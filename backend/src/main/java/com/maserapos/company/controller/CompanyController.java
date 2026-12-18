@@ -6,13 +6,10 @@ import com.maserapos.company.dto.UpdateCompanyRequest;
 import com.maserapos.company.service.CompanyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/companies")
@@ -27,33 +24,29 @@ public class CompanyController {
                 .body(companyService.createCompany(createCompanyRequest));
     }
 
-    @GetMapping("/{uuid}")
-    public ResponseEntity<CompanyResponse> getCompany(@PathVariable UUID uuid) {
-        return ResponseEntity.ok(companyService.getCompany(uuid));
+    @GetMapping("/me")
+    @PreAuthorize("@authz.has('COMPANY_READ')")
+    public ResponseEntity<CompanyResponse> getCompany() {
+        return ResponseEntity.ok(companyService.getCompany());
     }
 
-    @GetMapping
-    public ResponseEntity<Page<CompanyResponse>> getCompanies(
-            @RequestParam(required = false) Boolean isActive,
-            @PageableDefault(size = 20, sort = "companyName") Pageable pageable) {
-        return ResponseEntity.ok(companyService.getCompanies(isActive, pageable));
-    }
-
-    @PutMapping("/{uuid}")
+    @PutMapping
+    @PreAuthorize("@authz.has('COMPANY_UPDATE')")
     public ResponseEntity<CompanyResponse> updateCompany(
-            @PathVariable UUID uuid,
             @RequestBody @Valid UpdateCompanyRequest updateCompanyRequest) {
-        return ResponseEntity.ok(companyService.updateCompany(uuid, updateCompanyRequest));
+        return ResponseEntity.ok(companyService.updateCompany(updateCompanyRequest));
     }
 
-    @PatchMapping("/{uuid}/activate")
-    public ResponseEntity<CompanyResponse> activateCompany(@PathVariable UUID uuid) {
-        return ResponseEntity.ok(companyService.activateCompany(uuid));
+    @PatchMapping("/activate")
+    @PreAuthorize("@authz.has('COMPANY_ACTIVATE')")
+    public ResponseEntity<CompanyResponse> activateCompany() {
+        return ResponseEntity.ok(companyService.activateCompany());
     }
 
-    @DeleteMapping("/{uuid}")
-    public ResponseEntity<Void> deleteCompany(@PathVariable UUID uuid) {
-        companyService.deleteCompany(uuid);
+    @DeleteMapping
+    @PreAuthorize("@authz.has('COMPANY_DEACTIVATE')")
+    public ResponseEntity<Void> deleteCompany() {
+        companyService.deleteCompany();
         return ResponseEntity.noContent().build();
     }
 

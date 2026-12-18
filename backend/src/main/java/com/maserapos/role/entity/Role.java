@@ -12,6 +12,9 @@ import java.util.UUID;
 @Setter
 @Table(name = "roles")
 public class Role {
+    /** Şirket kaydında oluşturulan sahip rolü. Adı değiştirilemez; sahip hesabı bu rolle tanınır. */
+    public static final String OWNER_NAME = "OWNER";
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID uuid;
@@ -22,4 +25,8 @@ public class Role {
 
     @Column(nullable = false,length = 50)
     private String name;
+
+    public boolean isOwner() {
+        return OWNER_NAME.equalsIgnoreCase(name);
+    }
 }

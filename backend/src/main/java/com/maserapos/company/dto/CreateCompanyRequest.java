@@ -1,5 +1,6 @@
 package com.maserapos.company.dto;
 
+import com.maserapos.validation.MaxUtf8Bytes;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -15,6 +16,7 @@ public record CreateCompanyRequest(
         String contactEmail,
         @NotBlank(message = "Şifre boş olamaz.")
         @Size(min = 8, max = 72, message = "Şifre 8-72 karakter arasında olmalıdır.")
+        @MaxUtf8Bytes(value = 72, message = "Şifre en fazla 72 byte (UTF-8) olabilir.")
         String password,
         @Pattern(regexp = "^\\+?[0-9]{10,12}$", message = "Geçersiz telefon formatı.")
         String phone

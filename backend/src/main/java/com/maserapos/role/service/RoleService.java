@@ -11,9 +11,12 @@ import java.util.UUID;
 public interface RoleService {
     RoleResponse createRole(CreateRoleRequest createRoleRequest);
 
+    // Şirket UUID'si açıkça verilir; JWT bulunmayan şirket kayıt akışı için (CompanyService).
+    RoleResponse createRoleForCompany(UUID companyUuid, CreateRoleRequest createRoleRequest);
+
     RoleResponse getRole(UUID uuid);
 
-    Page<RoleResponse> getRoles(UUID companyUuid, Pageable pageable);
+    Page<RoleResponse> getRoles(Pageable pageable);
 
     RoleResponse updateRole(UUID uuid, UpdateRoleRequest updateRoleRequest);
 
