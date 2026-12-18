@@ -125,12 +125,24 @@ class UserRepositoryTest {
     }
 
     @Test
-    void save_usernamesDifferingOnlyByCase_areAcceptedByDatabaseConstraint() {
-        // DB unique constraint büyük/küçük harfe duyarlıdır; case-insensitive kontrol yalnızca servis katmanındadır.
+    void save_usernamesDifferingOnlyByCase_violateCaseInsensitiveUniqueIndex() {
+        // V8: kural servis kontrolünün yanında veritabanında da geçerlidir (I/İ/i dahil, dil ayarından bağımsız).
         userRepository.saveAndFlush(user(companyA, roleA, "Ali"));
-        userRepository.saveAndFlush(user(companyA, roleA, "ali"));
 
-        assertThat(userRepository.count()).isGreaterThanOrEqualTo(2);
+        assertThatThrownBy(() -> userRepository.saveAndFlush(user(companyA, roleA, "ALI")))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void save_createdByUserOfAnotherCompany_violatesCompositeForeignKey() {
+        User creatorOfB = userRepository.saveAndFlush(user(companyB, roleB, "boss"));
+        User user = user(companyA, roleA, "ali");
+        user.setCreatedBy(creatorOfB);
+
+        assertThatThrownBy(() -> userRepository.saveAndFlush(user))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                // logServerErrorDetail=false: satır değerleri hata mesajına (ve loglara) girmez.
+                .hasMessageNotContaining(creatorOfB.getUuid().toString());
     }
 
     @Test
@@ -256,5 +268,13 @@ class UserRepositoryTest {
         var page = userRepository.findAll(spec, PageRequest.of(0, 10));
 
         assertThat(page.getContent()).extracting(User::getUuid).containsExactly(aliA.getUuid());
+    }
+
+    @Test
+    void findByUuidAndCompanyUuid_returnsUserOnlyForItsOwnCompany() {
+        User ali = userRepository.saveAndFlush(user(companyA, roleA, "ali"));
+
+        assertThat(userRepository.findByUuidAndCompany_Uuid(ali.getUuid(), companyA.getUuid())).isPresent();
+        assertThat(userRepository.findByUuidAndCompany_Uuid(ali.getUuid(), companyB.getUuid())).isEmpty();
     }
 }

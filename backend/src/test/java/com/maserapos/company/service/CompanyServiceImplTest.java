@@ -1,5 +1,7 @@
 package com.maserapos.company.service;
 
+import com.maserapos.audit.service.AuditLogService;
+import com.maserapos.permission.service.PermissionService;
 import com.maserapos.company.dto.CompanyResponse;
 import com.maserapos.company.dto.CreateCompanyRequest;
 import com.maserapos.company.dto.UpdateCompanyRequest;
@@ -13,6 +15,7 @@ import com.maserapos.company.service.impl.CompanyServiceImpl;
 import com.maserapos.role.dto.CreateRoleRequest;
 import com.maserapos.role.dto.RoleResponse;
 import com.maserapos.role.service.RoleService;
+import com.maserapos.security.authentication.CurrentUserService;
 import com.maserapos.user.dto.CreateUserRequest;
 import com.maserapos.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,12 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,6 +33,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -50,6 +50,12 @@ class CompanyServiceImplTest {
     private UserService userService;
     @Mock
     private RoleService roleService;
+    @Mock
+    private CurrentUserService currentUserService;
+    @Mock
+    private PermissionService permissionService;
+    @Mock
+    private AuditLogService auditLogService;
 
     // Mapper gerçek (MapStruct) implementasyonu ile kullanılır; mock'lanmaz.
     private final CompanyMapper companyMapper = new CompanyMapperImpl();
@@ -58,7 +64,7 @@ class CompanyServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new CompanyServiceImpl(companyRepository, companyMapper, userService, roleService);
+        service = new CompanyServiceImpl(companyRepository, companyMapper, userService, roleService, currentUserService, permissionService, auditLogService);
     }
 
     private Company persistedCompany(UUID uuid) {
@@ -80,8 +86,8 @@ class CompanyServiceImplTest {
     }
 
     private void stubRootCreation(UUID roleUuid) {
-        when(roleService.createRole(any(CreateRoleRequest.class)))
-                .thenReturn(new RoleResponse(roleUuid, null, "owner"));
+        when(roleService.createRoleForCompany(any(UUID.class), any(CreateRoleRequest.class)))
+                .thenReturn(new RoleResponse(roleUuid, null, "OWNER"));
     }
 
     // ---------- createCompany ----------
@@ -112,7 +118,7 @@ class CompanyServiceImplTest {
         ArgumentCaptor<Company> captor = ArgumentCaptor.forClass(Company.class);
         verify(companyRepository).save(captor.capture());
         assertThat(captor.getValue().getContactEmail()).isEqualTo("info@masera.com");
-        verify(companyRepository).existsByContactEmailIgnoreCase("info@masera.com");
+        verify(companyRepository).existsByContactEmail("info@masera.com");
     }
 
     @Test
@@ -155,7 +161,7 @@ class CompanyServiceImplTest {
 
     @Test
     void createCompany_duplicateEmail_throwsConflictAndSavesNothing() {
-        when(companyRepository.existsByContactEmailIgnoreCase("info@masera.com")).thenReturn(true);
+        when(companyRepository.existsByContactEmail("info@masera.com")).thenReturn(true);
         var request = new CreateCompanyRequest("Masera", "INFO@masera.com", "password123", null);
 
         assertThatThrownBy(() -> service.createCompany(request))
@@ -193,23 +199,20 @@ class CompanyServiceImplTest {
         ArgumentCaptor<CreateRoleRequest> roleCaptor = ArgumentCaptor.forClass(CreateRoleRequest.class);
         ArgumentCaptor<CreateUserRequest> userCaptor = ArgumentCaptor.forClass(CreateUserRequest.class);
         order.verify(companyRepository).save(any(Company.class));
-        order.verify(roleService).createRole(roleCaptor.capture());
-        order.verify(userService).createUser(userCaptor.capture());
+        order.verify(roleService).createRoleForCompany(eq(companyUuid), roleCaptor.capture());
+        order.verify(userService).createUserForCompany(eq(companyUuid), isNull(), userCaptor.capture());
 
-        assertThat(roleCaptor.getValue().companyUuid()).isEqualTo(companyUuid);
-        assertThat(roleCaptor.getValue().name()).isEqualTo("owner");
+        assertThat(roleCaptor.getValue().name()).isEqualTo("OWNER");
         CreateUserRequest user = userCaptor.getValue();
-        assertThat(user.companyUuid()).isEqualTo(companyUuid);
         assertThat(user.username()).isEqualTo("owner");
         assertThat(user.password()).isEqualTo("s3cretPass");
         assertThat(user.roleUuid()).isEqualTo(ownerRoleUuid);
-        assertThat(user.createdByUuid()).isNull();
     }
 
     @Test
     void createCompany_ownerRoleCreationFails_propagatesExceptionAndDoesNotCreateUser() {
         stubSaveAssigningUuid(UUID.randomUUID());
-        when(roleService.createRole(any())).thenThrow(new IllegalStateException("boom"));
+        when(roleService.createRoleForCompany(any(), any())).thenThrow(new IllegalStateException("boom"));
         var request = new CreateCompanyRequest("Masera", "a@b.com", "password123", null);
 
         assertThatThrownBy(() -> service.createCompany(request))
@@ -218,14 +221,15 @@ class CompanyServiceImplTest {
         verifyNoInteractions(userService);
     }
 
-    // ---------- getCompany / getCompanies ----------
+    // ---------- getCompany ----------
 
     @Test
     void getCompany_existingUuid_returnsMappedResponse() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.of(persistedCompany(uuid)));
 
-        CompanyResponse response = service.getCompany(uuid);
+        CompanyResponse response = service.getCompany();
 
         assertThat(response.uuid()).isEqualTo(uuid);
         assertThat(response.companyName()).isEqualTo("Masera Cafe");
@@ -235,32 +239,10 @@ class CompanyServiceImplTest {
     @Test
     void getCompany_unknownUuid_throwsNotFound() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getCompany(uuid)).isInstanceOf(CompanyNotFoundException.class);
-    }
-
-    @Test
-    void getCompanies_withoutActiveFilter_usesFindAll() {
-        Pageable pageable = PageRequest.of(0, 20);
-        Page<Company> page = new PageImpl<>(List.of(persistedCompany(UUID.randomUUID())));
-        when(companyRepository.findAll(pageable)).thenReturn(page);
-
-        Page<CompanyResponse> result = service.getCompanies(null, pageable);
-
-        assertThat(result.getContent()).hasSize(1);
-        verify(companyRepository, never()).findAllByIsActive(any(), any());
-    }
-
-    @Test
-    void getCompanies_withActiveFilter_usesFindAllByIsActive() {
-        Pageable pageable = PageRequest.of(0, 20);
-        when(companyRepository.findAllByIsActive(false, pageable)).thenReturn(Page.empty());
-
-        Page<CompanyResponse> result = service.getCompanies(false, pageable);
-
-        assertThat(result.getContent()).isEmpty();
-        verify(companyRepository, never()).findAll(any(Pageable.class));
+        assertThatThrownBy(() -> service.getCompany()).isInstanceOf(CompanyNotFoundException.class);
     }
 
     // ---------- updateCompany ----------
@@ -268,12 +250,13 @@ class CompanyServiceImplTest {
     @Test
     void updateCompany_validRequest_updatesAndNormalizesFields() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         Company existing = persistedCompany(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.of(existing));
         when(companyRepository.saveAndFlush(existing)).thenReturn(existing);
         var request = new UpdateCompanyRequest("  New Name ", " NEW@Mail.com ", " 05550000000 ");
 
-        CompanyResponse response = service.updateCompany(uuid, request);
+        CompanyResponse response = service.updateCompany(request);
 
         assertThat(response.companyName()).isEqualTo("New Name");
         assertThat(response.contactEmail()).isEqualTo("new@mail.com");
@@ -284,11 +267,12 @@ class CompanyServiceImplTest {
     @Test
     void updateCompany_nullPhone_clearsPhoneAndSkipsPhoneCheck() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         Company existing = persistedCompany(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.of(existing));
         when(companyRepository.saveAndFlush(existing)).thenReturn(existing);
 
-        CompanyResponse response = service.updateCompany(uuid, new UpdateCompanyRequest("Masera", "a@b.com", null));
+        CompanyResponse response = service.updateCompany(new UpdateCompanyRequest("Masera", "a@b.com", null));
 
         assertThat(response.phone()).isNull();
         verify(companyRepository, never()).existsByPhoneAndUuidNot(anyString(), any());
@@ -297,9 +281,10 @@ class CompanyServiceImplTest {
     @Test
     void updateCompany_unknownUuid_throwsNotFound() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.updateCompany(uuid, new UpdateCompanyRequest("Masera", "a@b.com", null)))
+        assertThatThrownBy(() -> service.updateCompany(new UpdateCompanyRequest("Masera", "a@b.com", null)))
                 .isInstanceOf(CompanyNotFoundException.class);
         verify(companyRepository, never()).saveAndFlush(any());
     }
@@ -307,10 +292,11 @@ class CompanyServiceImplTest {
     @Test
     void updateCompany_emailUsedByAnotherCompany_throwsConflict() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.of(persistedCompany(uuid)));
-        when(companyRepository.existsByContactEmailIgnoreCaseAndUuidNot("taken@mail.com", uuid)).thenReturn(true);
+        when(companyRepository.existsByContactEmailAndUuidNot("taken@mail.com", uuid)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.updateCompany(uuid, new UpdateCompanyRequest("Masera", "Taken@mail.com", null)))
+        assertThatThrownBy(() -> service.updateCompany(new UpdateCompanyRequest("Masera", "Taken@mail.com", null)))
                 .isInstanceOf(CompanyAlreadyExistsException.class);
         verify(companyRepository, never()).saveAndFlush(any());
     }
@@ -318,10 +304,11 @@ class CompanyServiceImplTest {
     @Test
     void updateCompany_phoneUsedByAnotherCompany_throwsConflict() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.of(persistedCompany(uuid)));
         when(companyRepository.existsByPhoneAndUuidNot("05559999999", uuid)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.updateCompany(uuid, new UpdateCompanyRequest("Masera", "a@b.com", "05559999999")))
+        assertThatThrownBy(() -> service.updateCompany(new UpdateCompanyRequest("Masera", "a@b.com", "05559999999")))
                 .isInstanceOf(CompanyAlreadyExistsException.class);
         verify(companyRepository, never()).saveAndFlush(any());
     }
@@ -331,10 +318,11 @@ class CompanyServiceImplTest {
     @Test
     void deleteCompany_existingUuid_softDeletesByDeactivating() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         Company existing = persistedCompany(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.of(existing));
 
-        service.deleteCompany(uuid);
+        service.deleteCompany();
 
         assertThat(existing.getIsActive()).isFalse();
         verify(companyRepository).save(existing);
@@ -345,20 +333,22 @@ class CompanyServiceImplTest {
     @Test
     void deleteCompany_unknownUuid_throwsNotFound() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.deleteCompany(uuid)).isInstanceOf(CompanyNotFoundException.class);
+        assertThatThrownBy(() -> service.deleteCompany()).isInstanceOf(CompanyNotFoundException.class);
     }
 
     @Test
     void activateCompany_inactiveCompany_setsActiveAndReturnsResponse() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         Company existing = persistedCompany(uuid);
         existing.setIsActive(false);
         when(companyRepository.findById(uuid)).thenReturn(Optional.of(existing));
         when(companyRepository.saveAndFlush(existing)).thenReturn(existing);
 
-        CompanyResponse response = service.activateCompany(uuid);
+        CompanyResponse response = service.activateCompany();
 
         assertThat(response.isActive()).isTrue();
     }
@@ -366,8 +356,9 @@ class CompanyServiceImplTest {
     @Test
     void activateCompany_unknownUuid_throwsNotFound() {
         UUID uuid = UUID.randomUUID();
+        when(currentUserService.getCurrentCompanyUuid()).thenReturn(uuid);
         when(companyRepository.findById(uuid)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.activateCompany(uuid)).isInstanceOf(CompanyNotFoundException.class);
+        assertThatThrownBy(() -> service.activateCompany()).isInstanceOf(CompanyNotFoundException.class);
     }
 }

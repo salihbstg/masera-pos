@@ -61,7 +61,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
         UUID companyUuid = createCompany("Masera Cafe", "info@masera.com");
 
         Integer ownerRoles = jdbc.queryForObject(
-                "select count(*) from roles where company_id = ? and name = 'owner'", Integer.class, companyUuid);
+                "select count(*) from roles where company_id = ? and name = 'OWNER'", Integer.class, companyUuid);
 
         assertThat(ownerRoles).isEqualTo(1);
     }
@@ -245,6 +245,24 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void createCompany_passwordWithinCharLimitButOver72Bytes_returns400WithFieldError() throws Exception {
+        // 40 karakter "ş" = 80 byte: karakter sınırını geçer, BCrypt byte sınırını aşar.
+        mockMvc.perform(postJson("/api/companies", map("companyName", "Masera",
+                        "contactEmail", "info@masera.com", "password", "ş".repeat(40))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors[*].field").value(hasItem("password")));
+
+        assertThat(jdbc.queryForObject("select count(*) from companies", Integer.class)).isZero();
+    }
+
+    @Test
+    void createCompany_passwordExactly72Bytes_isAccepted() throws Exception {
+        mockMvc.perform(postJson("/api/companies", map("companyName", "Masera",
+                        "contactEmail", "info@masera.com", "password", "ş".repeat(36))))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void createCompany_missingPassword_returns400() throws Exception {
         mockMvc.perform(postJson("/api/companies", map("companyName", "Masera", "contactEmail", "info@masera.com")))
                 .andExpect(status().isBadRequest())
@@ -298,101 +316,46 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
     // ---------- GET ----------
 
     @Test
-    void getCompany_existingUuid_returns200WithBody() throws Exception {
+    void getCompany_returnsCompanyOfAuthenticatedUser() throws Exception {
         UUID uuid = createCompany("Masera Cafe", "info@masera.com");
+        createCompany("Other Co", "other@example.com");
 
-        mockMvc.perform(get("/api/companies/{uuid}", uuid))
+        mockMvc.perform(get("/api/companies/me").with(asOwner(uuid)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.uuid").value(uuid.toString()))
                 .andExpect(jsonPath("$.companyName").value("Masera Cafe"));
     }
 
     @Test
-    void getCompany_unknownUuid_returns404WithErrorBody() throws Exception {
-        mockMvc.perform(get("/api/companies/{uuid}", UUID.randomUUID()))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.message").value("Şirket bulunamadı."))
+    void getCompany_companyOfJwtDoesNotExist_returns401WithErrorBody() throws Exception {
+        mockMvc.perform(get("/api/companies/me").with(jwtOf(UUID.randomUUID(), UUID.randomUUID(), "OWNER")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Kimlik doğrulaması geçersiz."))
                 .andExpect(jsonPath("$.path").isNotEmpty())
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
 
     @Test
-    void getCompany_malformedUuid_returns400() throws Exception {
-        mockMvc.perform(get("/api/companies/{uuid}", "not-a-uuid"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Geçersiz parametre değeri: uuid"));
-    }
+    void getCompanies_listEndpointIsRemoved_returns405ForAuthenticatedUser() throws Exception {
+        UUID uuid = createCompany("Masera Cafe", "info@masera.com");
 
-    @Test
-    void getCompanies_noCompanies_returnsEmptyPage() throws Exception {
-        mockMvc.perform(get("/api/companies"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content.length()").value(0))
-                .andExpect(jsonPath("$.totalElements").value(0));
-    }
-
-    @Test
-    void getCompanies_multipleCompanies_returnsThemSortedByNameByDefault() throws Exception {
-        createCompany("Charlie Co", "c@example.com");
-        createCompany("Alpha Co", "a@example.com");
-        createCompany("Bravo Co", "b@example.com");
-
-        mockMvc.perform(get("/api/companies"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].companyName").value("Alpha Co"))
-                .andExpect(jsonPath("$.content[1].companyName").value("Bravo Co"))
-                .andExpect(jsonPath("$.content[2].companyName").value("Charlie Co"));
-    }
-
-    @Test
-    void getCompanies_withPageSize_returnsRequestedSlice() throws Exception {
-        createCompany("Alpha Co", "a@example.com");
-        createCompany("Bravo Co", "b@example.com");
-        createCompany("Charlie Co", "c@example.com");
-
-        mockMvc.perform(get("/api/companies").param("size", "2").param("page", "1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content.length()").value(1))
-                .andExpect(jsonPath("$.totalElements").value(3))
-                .andExpect(jsonPath("$.totalPages").value(2));
-    }
-
-    @Test
-    void getCompanies_filterByIsActive_returnsOnlyMatchingCompanies() throws Exception {
-        createCompany("Active Co", "a@example.com");
-        UUID inactive = createCompany("Inactive Co", "b@example.com");
-        mockMvc.perform(delete("/api/companies/{uuid}", inactive)).andExpect(status().isNoContent());
-
-        mockMvc.perform(get("/api/companies").param("isActive", "false"))
-                .andExpect(jsonPath("$.content.length()").value(1))
-                .andExpect(jsonPath("$.content[0].companyName").value("Inactive Co"));
-        mockMvc.perform(get("/api/companies").param("isActive", "true"))
-                .andExpect(jsonPath("$.content.length()").value(1))
-                .andExpect(jsonPath("$.content[0].companyName").value("Active Co"));
-    }
-
-    @Test
-    void getCompanies_invalidIsActiveValue_returns400() throws Exception {
-        mockMvc.perform(get("/api/companies").param("isActive", "maybe"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void getCompanies_unknownSortProperty_returns4xxNotServerError() throws Exception {
-        MvcResult result = mockMvc.perform(get("/api/companies").param("sort", "doesNotExist")).andReturn();
-
-        assertThat(result.getResponse().getStatus()).isBetween(400, 499);
+        // Kullanıcı yalnızca kendi şirketine GET /api/companies/me ile erişir; liste endpoint'i yoktur.
+        mockMvc.perform(get("/api/companies").with(asOwner(uuid)))
+                .andExpect(status().isMethodNotAllowed());
     }
 
     // ---------- PUT ----------
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder updateAs(UUID companyUuid, Object body) {
+        return put("/api/companies").contentType(MediaType.APPLICATION_JSON).content(json(body)).with(asOwner(companyUuid));
+    }
 
     @Test
     void updateCompany_validRequest_returns200WithUpdatedFields() throws Exception {
         UUID uuid = createCompany("Masera Cafe", "info@masera.com");
 
-        mockMvc.perform(put("/api/companies/{uuid}", uuid).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("companyName", " New Name ", "contactEmail", "New@Mail.com", "phone", "+905559998877"))))
+        mockMvc.perform(updateAs(uuid, map("companyName", " New Name ", "contactEmail", "New@Mail.com", "phone", "+905559998877")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.uuid").value(uuid.toString()))
                 .andExpect(jsonPath("$.companyName").value("New Name"))
@@ -404,19 +367,43 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
     void updateCompany_validRequest_persistsChanges() throws Exception {
         UUID uuid = createCompany("Masera Cafe", "info@masera.com");
 
-        mockMvc.perform(put("/api/companies/{uuid}", uuid).contentType(MediaType.APPLICATION_JSON)
-                .content(json(map("companyName", "Renamed Co", "contactEmail", "info@masera.com"))));
+        mockMvc.perform(updateAs(uuid, map("companyName", "Renamed Co", "contactEmail", "info@masera.com")))
+                .andExpect(status().isOk());
 
         String name = jdbc.queryForObject("select company_name from companies where uuid = ?", String.class, uuid);
         assertThat(name).isEqualTo("Renamed Co");
     }
 
     @Test
+    void updateCompany_onlyChangesAuthenticatedCompany() throws Exception {
+        UUID first = createCompany("First Company", "first@example.com");
+        UUID second = createCompany("Second Company", "second@example.com");
+
+        mockMvc.perform(updateAs(first, map("companyName", "Renamed First", "contactEmail", "first@example.com")))
+                .andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("select company_name from companies where uuid = ?", String.class, second))
+                .isEqualTo("Second Company");
+    }
+
+    @Test
+    void updateCompany_companyUuidInBody_isIgnored() throws Exception {
+        UUID first = createCompany("First Company", "first@example.com");
+        UUID second = createCompany("Second Company", "second@example.com");
+
+        mockMvc.perform(updateAs(first, map("uuid", second, "companyName", "Renamed First", "contactEmail", "first@example.com")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.uuid").value(first.toString()));
+
+        assertThat(jdbc.queryForObject("select company_name from companies where uuid = ?", String.class, second))
+                .isEqualTo("Second Company");
+    }
+
+    @Test
     void updateCompany_keepingOwnEmail_doesNotConflict() throws Exception {
         UUID uuid = createCompany("Masera Cafe", "info@masera.com");
 
-        mockMvc.perform(put("/api/companies/{uuid}", uuid).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("companyName", "Masera Cafe 2", "contactEmail", "info@masera.com"))))
+        mockMvc.perform(updateAs(uuid, map("companyName", "Masera Cafe 2", "contactEmail", "info@masera.com")))
                 .andExpect(status().isOk());
     }
 
@@ -425,18 +412,18 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
         UUID uuid = createCompany("Masera Cafe", "info@masera.com");
         UUID ownerBefore = ownerUserOf(uuid);
 
-        mockMvc.perform(put("/api/companies/{uuid}", uuid).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("companyName", "Masera Cafe 2", "contactEmail", "info@masera.com"))))
+        mockMvc.perform(updateAs(uuid, map("companyName", "Masera Cafe 2", "contactEmail", "info@masera.com")))
                 .andExpect(jsonPath("$.isActive").value(true));
 
         assertThat(ownerUserOf(uuid)).isEqualTo(ownerBefore);
     }
 
     @Test
-    void updateCompany_unknownUuid_returns404() throws Exception {
-        mockMvc.perform(put("/api/companies/{uuid}", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("companyName", "Masera", "contactEmail", "info@masera.com"))))
-                .andExpect(status().isNotFound());
+    void updateCompany_companyOfJwtDoesNotExist_returns401() throws Exception {
+        mockMvc.perform(put("/api/companies").contentType(MediaType.APPLICATION_JSON)
+                        .content(json(map("companyName", "Masera", "contactEmail", "info@masera.com")))
+                        .with(jwtOf(UUID.randomUUID(), UUID.randomUUID(), "OWNER")))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -444,8 +431,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
         createCompany("First Company", "first@example.com");
         UUID second = createCompany("Second Company", "second@example.com");
 
-        mockMvc.perform(put("/api/companies/{uuid}", second).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("companyName", "Second Company", "contactEmail", "first@example.com"))))
+        mockMvc.perform(updateAs(second, map("companyName", "Second Company", "contactEmail", "first@example.com")))
                 .andExpect(status().isConflict());
     }
 
@@ -454,9 +440,8 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(postJson("/api/companies", validCreateBody()));
         UUID second = createCompany("Second Company", "second@example.com");
 
-        mockMvc.perform(put("/api/companies/{uuid}", second).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("companyName", "Second Company", "contactEmail", "second@example.com",
-                                "phone", "+905551234567"))))
+        mockMvc.perform(updateAs(second, map("companyName", "Second Company", "contactEmail", "second@example.com",
+                        "phone", "+905551234567")))
                 .andExpect(status().isConflict());
     }
 
@@ -464,8 +449,7 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
     void updateCompany_invalidBody_returns400() throws Exception {
         UUID uuid = createCompany("Masera Cafe", "info@masera.com");
 
-        mockMvc.perform(put("/api/companies/{uuid}", uuid).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("companyName", "", "contactEmail", "bad"))))
+        mockMvc.perform(updateAs(uuid, map("companyName", "", "contactEmail", "bad")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.validationErrors[*].field").value(hasItem("companyName")))
                 .andExpect(jsonPath("$.validationErrors[*].field").value(hasItem("contactEmail")));
@@ -474,58 +458,103 @@ class CompanyControllerIntegrationTest extends AbstractIntegrationTest {
     // ---------- DELETE / PATCH activate ----------
 
     @Test
-    void deleteCompany_existingUuid_returns204AndSoftDeletes() throws Exception {
+    void deleteCompany_returns204AndSoftDeletesAuthenticatedCompany() throws Exception {
         UUID uuid = createCompany("Masera Cafe", "info@masera.com");
 
-        mockMvc.perform(delete("/api/companies/{uuid}", uuid)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/companies").with(asOwner(uuid))).andExpect(status().isNoContent());
 
         Boolean active = jdbc.queryForObject("select is_active from companies where uuid = ?", Boolean.class, uuid);
         assertThat(active).isFalse();
-        mockMvc.perform(get("/api/companies/{uuid}", uuid))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.isActive").value(false));
+        // Pasif şirketin token'ı artık kabul edilmez (yalnızca yeniden aktifleştirme hariç).
+        mockMvc.perform(get("/api/companies/me").with(asOwner(uuid)))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void deleteCompany_existingUuid_keepsRolesAndUsersOfCompany() throws Exception {
+    void deleteCompany_doesNotAffectOtherCompanies() throws Exception {
+        UUID first = createCompany("First Company", "first@example.com");
+        UUID second = createCompany("Second Company", "second@example.com");
+
+        mockMvc.perform(delete("/api/companies").with(asOwner(first))).andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("select is_active from companies where uuid = ?", Boolean.class, second)).isTrue();
+    }
+
+    @Test
+    void deleteCompany_keepsRolesAndUsersOfCompany() throws Exception {
         UUID uuid = createCompany("Masera Cafe", "info@masera.com");
 
-        mockMvc.perform(delete("/api/companies/{uuid}", uuid));
+        mockMvc.perform(delete("/api/companies").with(asOwner(uuid)));
 
         assertThat(jdbc.queryForObject("select count(*) from users where company_id = ?", Integer.class, uuid)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from roles where company_id = ?", Integer.class, uuid)).isEqualTo(1);
     }
 
     @Test
-    void deleteCompany_unknownUuid_returns404() throws Exception {
-        mockMvc.perform(delete("/api/companies/{uuid}", UUID.randomUUID())).andExpect(status().isNotFound());
+    void deleteCompany_companyOfJwtDoesNotExist_returns401() throws Exception {
+        mockMvc.perform(delete("/api/companies").with(jwtOf(UUID.randomUUID(), UUID.randomUUID(), "OWNER")))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void activateCompany_inactiveCompany_returns200AndActive() throws Exception {
         UUID uuid = createCompany("Masera Cafe", "info@masera.com");
-        mockMvc.perform(delete("/api/companies/{uuid}", uuid));
+        mockMvc.perform(delete("/api/companies").with(asOwner(uuid)));
 
-        mockMvc.perform(patch("/api/companies/{uuid}/activate", uuid))
+        mockMvc.perform(patch("/api/companies/activate").with(asOwner(uuid)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isActive").value(true));
     }
 
     @Test
-    void activateCompany_unknownUuid_returns404() throws Exception {
-        mockMvc.perform(patch("/api/companies/{uuid}/activate", UUID.randomUUID())).andExpect(status().isNotFound());
+    void activateCompany_doesNotActivateOtherCompanies() throws Exception {
+        UUID first = createCompany("First Company", "first@example.com");
+        UUID second = createCompany("Second Company", "second@example.com");
+        mockMvc.perform(delete("/api/companies").with(asOwner(first)));
+        mockMvc.perform(delete("/api/companies").with(asOwner(second)));
+
+        mockMvc.perform(patch("/api/companies/activate").with(asOwner(first))).andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("select is_active from companies where uuid = ?", Boolean.class, second)).isFalse();
+    }
+
+    @Test
+    void activateCompany_companyOfJwtDoesNotExist_returns401() throws Exception {
+        mockMvc.perform(patch("/api/companies/activate").with(jwtOf(UUID.randomUUID(), UUID.randomUUID(), "OWNER")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // ---------- Kimlik doğrulama ----------
+
+    @Test
+    void companyEndpointsOtherThanRegistration_withoutJwt_return401() throws Exception {
+        mockMvc.perform(get("/api/companies/me")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/companies")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/companies").contentType(MediaType.APPLICATION_JSON)
+                .content(json(map("companyName", "Masera", "contactEmail", "info@masera.com")))).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/api/companies/activate")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/companies")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void createCompany_withoutJwt_isAllowed() throws Exception {
+        mockMvc.perform(postJson("/api/companies", validCreateBody())).andExpect(status().isCreated());
     }
 
     // ---------- Genel HTTP davranışı ----------
 
     @Test
-    void unsupportedMethodOnCompanyItem_returns405() throws Exception {
-        mockMvc.perform(patch("/api/companies/{uuid}", UUID.randomUUID()))
+    void unsupportedMethodOnCompanies_returns405() throws Exception {
+        UUID uuid = createCompany("Masera Cafe", "info@masera.com");
+
+        mockMvc.perform(patch("/api/companies").with(asOwner(uuid)))
                 .andExpect(status().isMethodNotAllowed());
     }
 
     @Test
     void unknownRoute_returns404() throws Exception {
-        mockMvc.perform(get("/api/does-not-exist")).andExpect(status().isNotFound());
+        UUID uuid = createCompany("Masera Cafe", "info@masera.com");
+
+        mockMvc.perform(get("/api/does-not-exist").with(asOwner(uuid))).andExpect(status().isNotFound());
     }
 }

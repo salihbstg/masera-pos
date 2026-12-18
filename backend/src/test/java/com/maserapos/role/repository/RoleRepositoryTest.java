@@ -76,12 +76,12 @@ class RoleRepositoryTest {
     }
 
     @Test
-    void save_sameNameDifferingOnlyByCase_isAcceptedByDatabaseConstraint() {
-        // DB unique constraint büyük/küçük harfe duyarlıdır; case-insensitive kontrol yalnızca servis katmanındadır.
+    void save_sameNameDifferingOnlyByCase_violatesCaseInsensitiveUniqueIndex() {
+        // V8: kural servis kontrolünün yanında veritabanında da geçerlidir (I/İ/i dahil, dil ayarından bağımsız).
         roleRepository.saveAndFlush(role(companyA, "Waiter"));
-        roleRepository.saveAndFlush(role(companyA, "waiter"));
 
-        assertThat(roleRepository.findAllByCompany_Uuid(companyA.getUuid(), PageRequest.of(0, 10)).getContent()).hasSize(2);
+        assertThatThrownBy(() -> roleRepository.saveAndFlush(role(companyA, "WAITER")))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -152,5 +152,13 @@ class RoleRepositoryTest {
 
         assertThatThrownBy(() -> jdbc.update("delete from companies where uuid = ?", companyA.getUuid()))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void findByUuidAndCompanyUuid_returnsRoleOnlyForItsOwnCompany() {
+        Role role = roleRepository.saveAndFlush(role(companyA, "waiter"));
+
+        assertThat(roleRepository.findByUuidAndCompany_Uuid(role.getUuid(), companyA.getUuid())).isPresent();
+        assertThat(roleRepository.findByUuidAndCompany_Uuid(role.getUuid(), companyB.getUuid())).isEmpty();
     }
 }

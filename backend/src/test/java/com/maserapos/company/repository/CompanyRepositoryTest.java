@@ -1,14 +1,14 @@
 package com.maserapos.company.repository;
 
 import com.maserapos.company.entity.Company;
+import com.maserapos.validation.EmailNormalizer;
 import com.maserapos.support.PostgresRepositoryTest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 
+import java.util.Locale;
 import java.time.Instant;
 
 import static com.maserapos.support.TestData.company;
@@ -154,30 +154,30 @@ class CompanyRepositoryTest {
     }
 
     @Test
-    void existsByContactEmailIgnoreCase_differentCase_returnsTrue() {
+    void existsByContactEmail_normalizedInput_returnsTrue() {
         Company saved = companyRepository.saveAndFlush(company("Masera"));
 
-        assertThat(companyRepository.existsByContactEmailIgnoreCase(saved.getContactEmail().toUpperCase())).isTrue();
+        assertThat(companyRepository.existsByContactEmail(EmailNormalizer.normalize(" " + saved.getContactEmail().toUpperCase(Locale.ROOT) + " "))).isTrue();
     }
 
     @Test
-    void existsByContactEmailIgnoreCase_unknownEmail_returnsFalse() {
-        assertThat(companyRepository.existsByContactEmailIgnoreCase("nobody-" + unique("x") + "@example.com")).isFalse();
+    void existsByContactEmail_unknownEmail_returnsFalse() {
+        assertThat(companyRepository.existsByContactEmail("nobody-" + unique("x") + "@example.com")).isFalse();
     }
 
     @Test
-    void existsByContactEmailIgnoreCaseAndUuidNot_ownEmail_returnsFalse() {
+    void existsByContactEmailAndUuidNot_ownEmail_returnsFalse() {
         Company saved = companyRepository.saveAndFlush(company("Masera"));
 
-        assertThat(companyRepository.existsByContactEmailIgnoreCaseAndUuidNot(saved.getContactEmail(), saved.getUuid())).isFalse();
+        assertThat(companyRepository.existsByContactEmailAndUuidNot(saved.getContactEmail(), saved.getUuid())).isFalse();
     }
 
     @Test
-    void existsByContactEmailIgnoreCaseAndUuidNot_emailOfOtherCompany_returnsTrue() {
+    void existsByContactEmailAndUuidNot_emailOfOtherCompany_returnsTrue() {
         Company other = companyRepository.saveAndFlush(company("Other"));
         Company me = companyRepository.saveAndFlush(company("Me"));
 
-        assertThat(companyRepository.existsByContactEmailIgnoreCaseAndUuidNot(other.getContactEmail(), me.getUuid())).isTrue();
+        assertThat(companyRepository.existsByContactEmailAndUuidNot(other.getContactEmail(), me.getUuid())).isTrue();
     }
 
     @Test
@@ -201,17 +201,4 @@ class CompanyRepositoryTest {
         assertThat(companyRepository.existsByPhoneAndUuidNot("+905550003344", other.getUuid())).isTrue();
     }
 
-    @Test
-    void findAllByIsActive_filtersByActiveFlag() {
-        Company active = companyRepository.saveAndFlush(company("Active"));
-        Company inactive = companyRepository.saveAndFlush(company("Inactive"));
-        inactive.setIsActive(false);
-        companyRepository.saveAndFlush(inactive);
-
-        Page<Company> activePage = companyRepository.findAllByIsActive(true, PageRequest.of(0, 100));
-        Page<Company> inactivePage = companyRepository.findAllByIsActive(false, PageRequest.of(0, 100));
-
-        assertThat(activePage.getContent()).extracting(Company::getUuid).contains(active.getUuid()).doesNotContain(inactive.getUuid());
-        assertThat(inactivePage.getContent()).extracting(Company::getUuid).contains(inactive.getUuid()).doesNotContain(active.getUuid());
-    }
 }
