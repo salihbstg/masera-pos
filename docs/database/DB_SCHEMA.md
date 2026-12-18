@@ -4,53 +4,70 @@
 
 - Veritabanı PostgreSQL'dir.
 - Şema yalnızca Flyway migration dosyalarıyla (`backend/src/main/resources/db/migration`) yönetilir.
-- Tüm birincil anahtarlar (`id`) UUID tipindedir.
+- Tüm birincil anahtarlar UUID tipindedir. Uygulanmış tablolarda kolon adı `uuid`'dir; ilişki tablolarında bileşik anahtar kullanılır.
+- **Uygulanmış tablolar:** companies, users, roles, permissions, role_permissions, user_permissions, audit_logs. Diğer tablolar yalnızca plandır.
+- Şirkete ait tablolar arası FK'ler `company_id` ile bileşiktir: kayıtlar şirket sınırını veritabanı seviyesinde de aşamaz.
 - Tüm yabancı anahtarlar (FK), referans verdikleri birincil anahtarlarla aynı tipte, yani UUID'dir.
 - Zaman alanları saat dilimi bilgisiyle (`TIMESTAMPTZ`) saklanır.
 
 ## 1. İşletme Yönetimi
 
 **companies**
-- `id` (PK, UUID)
+- `uuid` (PK)
 - `company_name`
-- `email` 
+- `contact_email` (benzersiz, normalize edilmiş)
+- `phone` (benzersiz, boş olabilir)
+- `portal_address` (UUID, benzersiz; personel giriş adresi)
 - `is_active` (silme işlemi soft delete'tir: kayıt silinmez, `false` yapılır)
-- `created_at` (TIMESTAMPTZ)
-- `updated_at` (TIMESTAMPTZ)
+- `created_at`, `updated_at` (TIMESTAMPTZ)
 
 **tables**
 - `id` (PK, UUID)
 - `company_id` (FK, UUID → companies.id)
 
 **users**
-- `id` (PK, UUID)
-- `company_id` (FK, UUID → companies.id)
-- `username`
-- `password`
-- `role_id` (FK, UUID → roles.id)
-- `created_by` (FK, UUID → users.id)
+- `uuid` (PK)
+- `company_id` (FK → companies)
+- `username` (şirket içinde büyük/küçük harf duyarsız benzersiz)
+- `password` (BCrypt)
+- `token_version` (varsayılan 0; şifre değişince artar, eski JWT'leri geçersiz kılar)
+- `role_id` (bileşik FK: `company_id, role_id` → roles)
+- `created_by` (bileşik FK: `company_id, created_by` → users)
 - `is_active`
-- `created_at` (TIMESTAMPTZ)
-- `updated_at` (TIMESTAMPTZ)
+- `created_at`, `updated_at` (TIMESTAMPTZ)
 
 ## 2. Rol ve Yetkilendirme
 
 **roles**
-- `id` (PK, UUID)
-- `company_id` (FK, UUID → companies.id)
-- `name`
+- `uuid` (PK)
+- `company_id` (FK → companies)
+- `name` (şirket içinde büyük/küçük harf duyarsız benzersiz)
 
-**permissions**
-- `id` (PK, UUID)
-- `permission`
+**permissions** (sistem kataloğu; yalnızca migration ile değişir)
+- `uuid` (PK)
+- `code` (benzersiz)
+- `description`
+- `module`
+- `created_at` (TIMESTAMPTZ)
 
 **role_permissions**
-- `role_id` (FK, UUID → roles.id)
-- `permission_id` (FK, UUID → permissions.id)
+- PK: `role_id, permission_id`
+- `company_id, role_id` (bileşik FK → roles, rol silinince silinir)
+- `permission_id` (FK → permissions)
 
 **user_permissions**
-- `user_id` (FK, UUID → users.id)
-- `permission_id` (FK, UUID → permissions.id)
+- PK: `user_id, permission_id` (aynı izin hem GRANT hem DENY olamaz)
+- `company_id, user_id` (bileşik FK → users)
+- `permission_id` (FK → permissions)
+- `effect` (`GRANT` veya `DENY`)
+
+**audit_logs** (yalnızca eklenir; trigger UPDATE ve DELETE'i reddeder)
+- `uuid` (PK)
+- `company_id` (FK → companies)
+- `actor_user_id` (bileşik FK → users; şirket kaydında boştur)
+- `action`, `entity_type`, `entity_id`
+- `details` (JSON metni), `ip_address`
+- `created_at` (TIMESTAMPTZ)
 
 ## 3. Ürün ve Hazırlık Yönetimi
 

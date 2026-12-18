@@ -1,517 +1,469 @@
-# Adisyon Sistemi – Ürün Dokümantasyonu
+# Masera POS – Ürün Gereksinimleri
 
-**Doküman Sürümü:** 0.1  
-**Durum:** Taslak  
-**Ürün Adı:** MaseraPOS
-**Hedef Pazar:** Türkiye  
-**İş Modeli:** SaaS (Software as a Service)
+**Doküman sürümü:** 0.2
+**Son güncelleme:** 18 Aralık 2026
+**Durum:** Taslak
+**Hedef pazar:** Türkiye
+**İş modeli:** SaaS (abonelik)
 
----
+Bu doküman **ürünün hangi özelliklere sahip olması gerektiğini** anlatır. Özelliklerin hangi kurallara göre çalışacağı [BUSINESS_RULES.md](BUSINESS_RULES.md) içindedir; ilgili kurallara `BR-...` kimlikleriyle atıf yapılır.
 
-# 1. Ürün Tanımı
+### Durum etiketleri
 
-## 1.1 Ürün Nedir?
+| Etiket | Anlamı |
+|---|---|
+| **Implemented** | Tanımlanan davranışın tamamı kodda var ve otomatik testle doğrulanmış. Testi olmayan bir ayrıntı varsa satırda yazılır |
+| **Partially Implemented** | Davranışın bir kısmı kodda var; eksik kısmı satırda yazılır |
+| **Planned** | Ürün kapsamında, ancak kodda yok. Ayrıntılarının bir kısmı açık olabilir |
+| **Not Decided** (`Karar Bekliyor`) | Kapsamı, yöntemi veya kuralı henüz kararlaştırılmamış. İki ifade aynı anlamdadır |
 
-Geliştirilecek ürün; kafe ve restoranların günlük operasyonlarını dijital ortamda yönetmelerini sağlayan, abonelik modeliyle sunulacak bir işletme yönetim yazılımıdır.
+Etiketler iki dokümanda aynı anlamdadır. Bu doküman `Not Decided`, `BUSINESS_RULES.md` ise `Karar Bekliyor` ifadesini kullanır.
 
-Sistem; masa ve adisyon yönetimi, sipariş takibi, mutfak operasyonları, ödeme yönetimi, personel yönetimi ve stok takibi gibi temel işletme ihtiyaçlarını karşılamayı hedeflemektedir.
+- Uygulanmış bir gereksinim, bağlı olduğu kurallardan biri eksikse `Partially Implemented` sayılır.
+- `Planned` bir gereksinimin bazı kuralları `Karar Bekliyor` olabilir: özellik kapsamdadır, kuralı henüz belirlenmemiştir.
 
-Ürün, özellikle küçük ve orta ölçekli işletmelerin kolayca kullanabileceği, erişilebilir fiyatlı ve sade bir kullanıcı deneyimine sahip olacaktır.
+Durumlar yalnızca backend'i gösterir. **Arayüz henüz yoktur**; uygulanan özellikler bugün yalnızca API üzerinden kullanılabilir.
 
-## 1.2 Ürün Vizyonu
+### İçindekiler
 
-Kafe ve restoranların günlük operasyonlarını kolayca yönetebildiği, tüm işletme süreçlerini tek merkezde birleştiren, kullanıcı dostu ve sürdürülebilir bir işletme yönetim platformu haline gelmektir.
-
-Uzun vadede farklı işletme türlerinin ihtiyaçlarına da cevap verebilecek esnek ve ölçeklenebilir bir ürün sunulması hedeflenmektedir.
-
-## 1.3 Ürünün Amacı
-
-- İşletmelerin masa, adisyon, sipariş, ödeme ve stok süreçlerini tek bir platform üzerinden yönetebilmesini sağlamak.
-- Günlük operasyonlarda manuel işlemleri ve insan kaynaklı hataları azaltmak.
-- Çalışanların görev ve sorumluluklarına göre dinamik olarak yetkilendirilmesini sağlamak.
-- İşletme sahiplerinin operasyonları merkezi olarak takip edebilmesini sağlamak.
-- Sipariş ve hazırlık süreçlerini hızlandırarak çalışanlar arasındaki koordinasyonu artırmak.
-- İşletmelerin operasyonel verilerine kolayca erişebilmesini sağlamak.
-
-## 1.4 Çözdüğü Problemler
-
-- İnternet ve elektrik kesintilerinde oluşabilecek veri kayıplarının önlenmesi.
-- Siparişlerin ilgili hazırlık birimlerine zamanında iletilememesi.
-- Siparişlerin hazırlanma ve teslim edilme süreçlerinin takip edilememesi.
-- Masa ve adisyon takibinin manuel yürütülmesinden kaynaklanan hatalar.
-- Sipariş alma, ürün ekleme ve iptal süreçlerinin kontrolsüz yürütülmesi.
-- Stok miktarlarının güncel olarak takip edilememesi.
-- Müşteri sadakatinin ve tekrar ziyaretlerin takip edilememesi.
-- İşletme çalışanlarının görev ve yetkilerinin merkezi olarak yönetilememesi.
-
-## 1.5 Hedef Müşteri Kitlesi
-
-- Küçük ölçekli kafeler.
-- Orta ölçekli kafeler.
-- Günlük operasyonlarını dijital ortamda yönetmek isteyen restoranlar.
-
-İlk aşamada küçük ve orta ölçekli kafelere odaklanılması hedeflenmektedir.
-
-## 1.6 Ürünün Değer Önerisi
-
-- **Uygun fiyat:** Küçük ve orta ölçekli işletmelerin bütçesini zorlamayan abonelik modeli.
-- **Kolay kullanım:** Karmaşık ekranlar ve gereksiz işlemler olmadan sade bir kullanıcı deneyimi.
-- **Merkezi yönetim:** İşletmenin temel operasyonlarının tek platform üzerinden yönetilebilmesi.
-- **Erişilebilirlik:** Telefon, tablet ve bilgisayar üzerinden kullanılabilme.
-- **Operasyonel verimlilik:** Sipariş, mutfak, ödeme ve stok süreçlerinin daha düzenli yürütülmesi.
-- **Veri güvenliği:** İnternet ve elektrik kesintilerinde oluşabilecek veri kayıplarına karşı önlem alınması.
+1. Ürün tanımı
+2. İş modeli
+3. Pazar ve rekabet
+4. Kapsam ve MVP
+5. Kullanıcı türleri
+6. Uygulanan temel modüller
+7. Planlanan POS modülleri
+8. Platform gereksinimleri
+9. Fonksiyonel olmayan gereksinimler
+10. Teknik kararlar
+11. Test, pilot ve yayına alma
+12. Karar bekleyen ürün konuları
+13. Uygulanan gereksinimlerin kod ve test karşılıkları
 
 ---
 
-# 2. İş Modeli
+## 1. Ürün tanımı
 
-## 2.1 Gelir Modeli
+### 1.1 Amaç
 
-Ürün, SaaS modeliyle müşterilere sunulacaktır.
+Masera POS, kafe ve restoranların günlük operasyonlarını tek yerden yönetmesini sağlayan bir işletme yönetim yazılımıdır. Hedefleri:
 
-İşletmeler, sistemi kullanabilmek için belirlenen abonelik ücretini aylık veya yıllık olarak ödeyecektir.
+- Masa, adisyon, sipariş, ödeme ve stok süreçlerini tek platformda toplamak
+- Elle yapılan işleri ve bunlardan doğan hataları azaltmak
+- Çalışanları görevlerine göre yetkilendirmek
+- Siparişlerin hazırlık birimlerine zamanında ulaşmasını sağlamak
+- İşletme sahibine operasyonu merkezi olarak izletmek
+- İnternet ve elektrik kesintilerinde veri kaybını önlemek
 
-## 2.2 Fiyatlandırma Stratejisi
+### 1.2 Vizyon
 
-- Küçük ve orta ölçekli işletmelerin bütçelerine uygun fiyatlandırma hedeflenmektedir.
-- İlk fiyatlandırma hedefi yaklaşık 1.000 TL/ay seviyesidir.
-- Nihai fiyatlandırma pazar araştırması ve operasyonel maliyetler değerlendirilerek belirlenecektir.
-- Düşük maliyetli ve sürdürülebilir bir işletme modeli hedeflenmektedir.
+Operasyonun bütün adımlarını birleştiren, sade ve sürdürülebilir bir platform olmak; uzun vadede farklı işletme türlerine uyarlanabilmek.
 
-## 2.3 Abonelik Paketleri
+### 1.3 Hedef müşteri
 
-Abonelik paketlerinin sayısı, kapsamı ve fiyatları henüz belirlenmemiştir.
+1. İlk aşama: küçük ve orta ölçekli kafeler
+2. Sonraki aşama: operasyonunu dijital ortamda yönetmek isteyen restoranlar
 
-Paketlerin belirlenmesinde işletme büyüklüğü, kullanıcı sayısı, modül kapsamı ve sunulacak hizmetler değerlendirilecektir.
+### 1.4 Değer önerisi
 
-## 2.4 Ücretsiz Deneme ve Kampanyalar
-
-- Yeni müşterilere 15 gün ücretsiz deneme süresi sunulacaktır.
-- Ücretsiz deneme süresi sonunda 12 aylık abonelik sözleşmesi yapan müşterilere 1 ay ücretsiz kullanım hakkı verilecektir.
-- Müşteri kazanımını destekleyecek ek kampanyalar ilerleyen aşamalarda değerlendirilecektir.
-
-## 2.5 Müşteri Kazanma Stratejisi
-
-- İlk aşamada pilot bir kafe ile gerçek işletme ortamında uygulama yapılacaktır.
-- Pilot uygulama üzerinden kullanıcı deneyimi ve sistemin operasyonel başarısı değerlendirilecektir.
-- Ücretsiz deneme süresiyle potansiyel müşterilerin sistemi deneyimlemesi sağlanacaktır.
-- Referans işletmeler ve müşteri memnuniyeti üzerinden yeni müşterilere ulaşılması hedeflenmektedir.
+- Küçük işletmenin bütçesine uygun abonelik
+- Kolay öğrenilen, sade kullanım
+- Telefon, tablet ve bilgisayardan erişim
+- Özel donanım zorunluluğu olmaması
+- Kesintilerde veri güvenliğine öncelik verilmesi
 
 ---
 
-# 3. Pazar ve Rekabet Analizi
+## 2. İş modeli
 
-## 3.1 Hedef Pazar
+| Konu | Mevcut karar | Durum |
+|---|---|---|
+| Gelir | Aylık veya yıllık abonelik | Planned |
+| Fiyat | İlk hedef yaklaşık 1.000 TL/ay; nihai fiyat araştırma ve maliyetlere göre belirlenecek | Not Decided |
+| Paketler | Sayı, kapsam ve fiyat belirlenmedi | Not Decided |
+| Deneme | 15 gün ücretsiz | Planned |
+| Kampanya | Deneme sonunda 12 aylık sözleşme yapana 1 ay ücretsiz | Planned |
+| Müşteri kazanımı | Önce bir pilot kafe, sonra referanslarla büyüme | Planned |
 
-İlk aşamada Türkiye'deki küçük ve orta ölçekli kafe ve restoran işletmeleri hedeflenmektedir.
-
-Ürün, özellikle mevcut adisyon sistemlerinin maliyetli veya karmaşık olduğunu düşünen işletmelere hitap etmeyi amaçlamaktadır.
-
-## 3.2 Rakip Analizi
-
-Piyasada bulunan adisyon ve restoran yönetim yazılımları incelenecektir.
-
-Rakiplerin değerlendirilmesinde aşağıdaki kriterler kullanılacaktır:
-
-- Abonelik fiyatları.
-- Kullanıcı deneyimi.
-- Masa ve adisyon yönetimi.
-- Sipariş ve mutfak yönetimi.
-- Stok yönetimi.
-- Personel ve yetkilendirme.
-- İnternet ve elektrik kesintilerine karşı çalışma.
-- Müşteri desteği.
-- Ücretsiz deneme ve kampanya seçenekleri.
-
-## 3.3 SWOT Analizi
-
-### Güçlü Yönler (Strengths)
-
-Henüz kesinleştirilmemiştir.
-
-Değerlendirilecek konular:
-
-- Rekabetçi fiyatlandırma.
-- Kolay kullanım.
-- Merkezi işletme yönetimi.
-- Kesintilerde veri kaybını önlemeye yönelik yaklaşım.
-- Düşük donanım gereksinimi.
-
-### Zayıf Yönler (Weaknesses)
-
-Henüz kesinleştirilmemiştir.
-
-Değerlendirilecek konular:
-
-- Yeni bir marka olması.
-- İlk aşamada sınırlı müşteri referansına sahip olunması.
-- Sınırlı finansal ve operasyonel kaynaklar.
-- Müşteri desteği ve bakım süreçlerinin oluşturulması gerekliliği.
-
-### Fırsatlar (Opportunities)
-
-Henüz kesinleştirilmemiştir.
-
-Değerlendirilecek konular:
-
-- Küçük işletmelerin dijitalleşme ihtiyacı.
-- Bulut tabanlı işletme yazılımlarına olan talep.
-- Mobil kullanım alışkanlıklarının artması.
-- Mevcut sistemlerdeki kullanıcı deneyimi eksiklikleri.
-
-### Tehditler (Threats)
-
-Henüz kesinleştirilmemiştir.
-
-Değerlendirilecek konular:
-
-- Yerleşik rakiplerin pazar avantajı.
-- Fiyat rekabeti.
-- İşletmelerin mevcut sistemlerini değiştirmek istememesi.
-- Veri güvenliği ve hizmet kesintilerinin oluşturabileceği ticari riskler.
-
-## 3.4 Rekabet Avantajları
-
-Ürünün rakiplerinden ayrışmasını sağlayabilecek avantajlar:
-
-- Ulaşılabilir abonelik fiyatı.
-- Sade ve kolay öğrenilebilir kullanıcı deneyimi.
-- Telefon, tablet ve bilgisayar üzerinden kullanım.
-- Küçük işletmelerin ihtiyaçlarına odaklanma.
-- Kesinti senaryolarında veri güvenliğine öncelik verme.
-
-Bu avantajların gerçek kullanıcı deneyimi ve pazar araştırmasıyla doğrulanması gerekmektedir.
-
-## 3.5 Pazar Fırsatları
-
-- Küçük ve orta ölçekli işletmelere odaklanan çözümler geliştirmek.
-- İşletmelerin operasyonlarını tek platformda birleştirmek.
-- Mevcut sistemlerde karşılaşılan kullanım problemlerine çözüm üretmek.
-- İlerleyen dönemlerde farklı işletme türlerine açılmak.
+Abonelik gereksinimleri Bölüm 8.2'dedir.
 
 ---
 
-# 4. Ürün Kapsamı
+## 3. Pazar ve rekabet
 
-## 4.1 Temel Modüller
+Rakip analizi henüz yapılmadı. Rakipler şu ölçütlerle değerlendirilecek: abonelik fiyatı, kullanıcı deneyimi, masa ve adisyon, sipariş ve mutfak, stok, personel ve yetki, kesintide çalışma, destek ve deneme seçenekleri.
 
-Üründe bulunması planlanan temel modüller:
+Aşağıdaki SWOT başlıkları **doğrulanmamış varsayımlardır**:
 
-1. İşletme yönetimi.
-2. Personel yönetimi.
-3. Rol ve yetkilendirme yönetimi.
-4. Masa yönetimi.
-5. Adisyon yönetimi.
-6. Sipariş yönetimi.
-7. Mutfak ve hazırlık istasyonu yönetimi.
-8. Ödeme yönetimi.
-9. Ürün ve menü yönetimi.
-10. Stok ve reçete yönetimi.
-11. Müşteri yönetimi.
-12. Raporlama.
-
-## 4.2 MVP Kapsamı
-
-MVP kapsamı henüz kesinleştirilmemiştir.
-
-İlk sürümde işletmenin temel adisyon ve sipariş operasyonlarını gerçekleştirebilmesi hedeflenmektedir.
-
-## 4.3 MVP Sonrası Özellikler
-
-Değerlendirilmesi planlanan özellikler:
-
-- Gelişmiş raporlama.
-- Müşteri sadakat sistemi.
-- Gelişmiş stok ve reçete yönetimi.
-- Vardiya yönetimi.
-- Gelişmiş müşteri analizleri.
-- Çoklu şube yönetimi.
-
-## 4.4 Kapsam Dışı Özellikler
-
-İlk sürümde kapsam dışında tutulacak özellikler henüz belirlenmemiştir.
+| Alan | Değerlendirilecek konular |
+|---|---|
+| Güçlü yönler | Rekabetçi fiyat, kolay kullanım, merkezi yönetim, kesintiye hazırlık, düşük donanım ihtiyacı |
+| Zayıf yönler | Yeni marka, az referans, sınırlı kaynak, destek süreçlerinin kurulması gereği |
+| Fırsatlar | Küçük işletmelerin dijitalleşmesi, bulut ve mobil kullanımın artması, mevcut ürünlerin deneyim eksikleri |
+| Tehditler | Yerleşik rakipler, fiyat rekabeti, sistem değiştirme isteksizliği, veri güvenliği ve kesinti riskleri |
 
 ---
 
-# 5. Kullanıcılar ve Yetkilendirme
+## 4. Kapsam ve MVP
 
-## 5.1 Kullanıcı Rolleri
+| Alan | Durum |
+|---|---|
+| Şirket yönetimi | Partially Implemented |
+| Personel yönetimi | Partially Implemented |
+| Rol ve izin yönetimi | Partially Implemented |
+| Giriş ve oturum | Partially Implemented |
+| İşlem kaydı (audit) | Partially Implemented |
+| Ürün, kategori, menü | Planned |
+| Masa, adisyon, sipariş | Planned |
+| Mutfak ve bar | Planned |
+| Ödeme | Planned |
+| Stok ve reçete | Planned |
+| Müşteri yönetimi ve raporlama | Planned |
+| Kullanıcı arayüzü | Planned |
 
-İlk değerlendirmeye göre sistemde bulunması planlanan kullanıcı rolleri:
+Eksik kalan kısımlar Bölüm 6'daki satırlarda yazılıdır.
 
-- İşletme sahibi.
-- Yönetici.
-- Garson.
-- Kasiyer.
-- Mutfak personeli.
-- Bar personeli.
+**MVP kapsamı kesinleşmedi.** Bilinen hedef, ilk sürümün temel adisyon ve sipariş işlerini yapabilmesidir.
 
-## 5.2 Rol ve Yetki Yönetimi
-
-- İşletme yöneticisinin çalışanların yetkilerini yapılandırabilmesi hedeflenmektedir.
-- Kullanıcılar yalnızca kendilerine tanımlanan yetkiler kapsamında işlem gerçekleştirebilmelidir.
-- Yetkilendirme yapısının işletmenin ihtiyaçlarına göre özelleştirilebilmesi hedeflenmektedir.
-
-## 5.3 İşletme Yönetimi
-
-İşletme sahibi veya yetkilendirilmiş yöneticiler işletmenin temel ayarlarını ve operasyonel yapılandırmalarını yönetebilecektir.
-
-## 5.4 Personel Yönetimi
-
-- Personel oluşturma ve yönetme.
-- Personel rollerini ve yetkilerini belirleme.
-- Personel hesaplarını aktif veya pasif hale getirme.
-- Personel işlemlerinin takip edilebilmesi.
-
-Detaylı personel yönetimi kuralları ilerleyen aşamalarda belirlenecektir.
+MVP sonrasında değerlendirilecekler: gelişmiş raporlama, sadakat, gelişmiş stok ve reçete, vardiya, gelişmiş müşteri analizi, çoklu şube. Temel ve gelişmiş stok arasındaki sınır tanımlı değildir (PD-01).
 
 ---
 
-# 6. İş Akışları ve İş Kuralları
+## 5. Kullanıcı türleri
 
-## 6.1 Masa Yönetimi
+| Tür | Açıklama | Durum |
+|---|---|---|
+| İşletme sahibi (`OWNER`) | Şirket kaydında oluşur; şirketin tek sahibidir ve bütün izinlere sahiptir | Implemented |
+| Personel | Şirketin tanımladığı tek bir role bağlı kullanıcı | Implemented |
+| Platform yöneticisi | Bütün müşterileri yöneten Masera çalışanı | Not Decided |
 
-- İşletmenin masa düzeni sistem üzerinden yönetilebilmelidir.
-- Masalar oluşturulabilmeli, düzenlenebilmeli ve gerektiğinde pasif hale getirilebilmelidir.
-- Masaların doluluk ve uygunluk durumları görüntülenebilmelidir.
-
-## 6.2 Adisyon Yönetimi
-
-- Masalar üzerinden adisyon oluşturulabilmelidir.
-- Açık adisyonlara yeni siparişler eklenebilmelidir.
-- Adisyonun toplam tutarı ve ödeme durumu takip edilebilmelidir.
-- Adisyon kapatma işlemleri yetkili kullanıcılar tarafından gerçekleştirilebilmelidir.
-
-## 6.3 Sipariş Yönetimi
-
-- Garsonlar masa üzerinden sipariş oluşturabilmelidir.
-- Açık adisyona ürün eklenebilmelidir.
-- Siparişler ilgili hazırlık birimlerine iletilebilmelidir.
-- Sipariş durumları takip edilebilmelidir.
-- İptal ve düzenleme işlemleri belirlenen kurallar doğrultusunda yapılabilmelidir.
-
-## 6.4 Mutfak ve Hazırlık Süreçleri
-
-- Siparişler ilgili mutfak veya bar ekranına düşebilmelidir.
-- Hazırlık personeli kendisine iletilen siparişleri görüntüleyebilmelidir.
-- Siparişlerin hazırlanma ve hazır olma durumları güncellenebilmelidir.
-- Hazır olan ürünlerin teslim edilme süreci takip edilebilmelidir.
-
-## 6.5 Ödeme Yönetimi
-
-- Adisyon üzerinden ödeme alınabilmelidir.
-- Farklı ödeme yöntemleri desteklenebilmelidir.
-- Parçalı ödeme yapılabilmesi hedeflenmektedir.
-- Ödeme geçmişi takip edilebilmelidir.
-
-## 6.6 İptal ve İade İşlemleri
-
-- Sipariş ve ürün iptalleri gerçekleştirilebilmelidir.
-- İptal işlemleri kayıt altına alınmalıdır.
-- Yetkilendirme kuralları doğrultusunda iptal işlemleri sınırlandırılabilmelidir.
-- İptal ve iade süreçlerinin iş kuralları ayrıca tanımlanacaktır.
-
-## 6.7 Stok ve Reçete Yönetimi
-
-- Ürün stokları takip edilebilmelidir.
-- Menü ürünleri ile stok kalemleri arasında ilişki kurulabilmelidir.
-- Reçete tanımlanabilmelidir.
-- Satış ve tüketim işlemlerinin stok üzerindeki etkileri takip edilebilmelidir.
-- Stok takibi işletme ihtiyacına göre etkinleştirilebilir veya devre dışı bırakılabilir.
-
-## 6.8 Vardiya Yönetimi
-
-- Personel vardiyalarının takip edilmesi hedeflenmektedir.
-- Vardiya başlangıç ve bitiş işlemleri yönetilebilmelidir.
-- Vardiya bazında operasyonel raporlar oluşturulabilmesi değerlendirilecektir.
+Yönetici, garson, kasiyer, mutfak ve bar personeli **sabit kullanıcı türleri değildir**. İşletme bu görevleri kendi rolleri olarak tanımlar. Hazır rol şablonu sunulup sunulmayacağı kararlaştırılmadı (PD-02).
 
 ---
 
-# 7. Fonksiyonel Gereksinimler
+## 6. Uygulanan temel modüller
 
-## 7.1 Kullanıcı İşlemleri
+Kod ve test karşılıkları Bölüm 13'tedir.
 
-- Kullanıcı girişi ve oturum yönetimi.
-- Kullanıcı oluşturma ve düzenleme.
-- Rol ve yetki atama.
-- Kullanıcı hesabını aktif veya pasif hale getirme.
+### 6.1 Şirket ve tenant yönetimi
 
-## 7.2 Masa ve Adisyon İşlemleri
+Her işletme bir tenant'tır: verisi diğer işletmelerden ayrı tutulur.
 
-- Masa oluşturma ve düzenleme.
-- Masa durumunu görüntüleme.
-- Adisyon oluşturma.
-- Açık adisyonları görüntüleme.
-- Adisyon kapatma.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-001 | İşletme, giriş yapmadan kaydolabilmeli; sahip hesabı kayıtla birlikte oluşmalı | Partially Implemented: ad uzunluğu denetimi aşılabiliyor (U-03) | BR-COM-01–05 |
+| FR-002 | Yetkili kullanıcı işletme bilgilerini görebilmeli ve değiştirebilmeli | Partially Implemented: ad uzunluğu denetimi aşılabiliyor (U-03) | BR-COM-03–07 |
+| FR-003 | İşletme, verisi silinmeden pasifleştirilebilmeli ve yeniden açılabilmeli | Partially Implemented: oturum süresi dolduktan sonra açma yolu yok | BR-COM-08–11 |
+| FR-004 | Her işletme yalnızca kendi şirket, personel, rol, izin ve audit verisine erişebilmeli | Implemented: yalnızca mevcut modüller; POS verileri için Bölüm 7 | BR-TEN-01–03 |
+| FR-005 | Kayıt, sahte ve otomatik başvurulara karşı korunmalı; e-posta doğrulanmalı | Planned | BR-COM-12 |
 
-## 7.3 Sipariş İşlemleri
+### 6.2 Personel yönetimi
 
-- Sipariş oluşturma.
-- Siparişe ürün ekleme ve çıkarma.
-- Sipariş notu ekleme.
-- Sipariş durumunu güncelleme.
-- Sipariş iptali.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-010 | Yetkili kullanıcı; kullanıcı adı, parola ve rolle personel hesabı açabilmeli | Partially Implemented: kullanıcı adı uzunluğu denetimi aşılabiliyor (U-03) | BR-USR-01–06 |
+| FR-011 | Personelin adı ve soyadı kaydedilebilmeli | Planned: veritabanında ve API'de alan yok | BR-USR-07 |
+| FR-012 | Personel listelenebilmeli, sayfalanabilmeli ve aktifliğe göre süzülebilmeli | Implemented | BR-TEN-02 |
+| FR-013 | Personelin kullanıcı adı, rolü ve parolası değiştirilebilmeli | Partially Implemented: kullanıcı adı uzunluğu denetimi aşılabiliyor (U-03) | BR-USR-04, 05, 08, 09 |
+| FR-014 | Personel hesabı pasifleştirilebilmeli ve yeniden açılabilmeli | Implemented | BR-USR-10–12 |
+| FR-015 | Yönetici, kendisinden daha yetkili bir personelin hesabını güncelleyememeli, pasifleştirememeli ve aktifleştirememeli | Implemented | BR-USR-13 |
+| FR-016 | Personel ilk girişte geçici parolasını değiştirmeli | Planned: kodda yok | BR-USR-14 |
 
-## 7.4 Ödeme İşlemleri
+### 6.3 Dinamik rol ve izin sistemi
 
-- Ödeme oluşturma.
-- Ödeme yöntemini belirleme.
-- Parçalı ödeme.
-- Ödeme geçmişini görüntüleme.
-- Adisyonun ödeme durumunu takip etme.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-020 | İşletme kendi rollerini oluşturabilmeli, adlandırabilmeli ve silebilmeli | Partially Implemented: rol adı uzunluğu denetimi aşılabiliyor (U-03) | BR-ROL-01–07 |
+| FR-021 | İşletme sahibinin hesabı, rolü ve izinleri korunmalı | Implemented | BR-OWN-01–05 |
+| FR-030 | Sistem ortak bir izin kataloğu sunmalı | Implemented: 17 izin | BR-PRM-01 |
+| FR-031 | İzinler rollere atanabilmeli | Implemented | BR-PRM-02 |
+| FR-032 | Tek bir kullanıcıya ek izin veya yasak tanımlanabilmeli | Implemented | BR-PRM-03–05 |
+| FR-033 | Her korumalı işlemde kullanıcının güncel izni denetlenmeli | Implemented | BR-PRM-06, 07 |
+| FR-034 | Yetki yükseltme, daha yetkili kişinin yetkisini azaltma ve kendi izin yönetimi yetkisini kaldırma engellenmeli | Partially Implemented: ilk ikisi engelleniyor; kişi kendi izin yönetimi yetkisini dolaylı yollarla kaybedebiliyor (U-04) | BR-PRM-08–12 |
 
-## 7.5 Yönetim İşlemleri
+### 6.4 Giriş ve oturum
 
-- İşletme ayarlarını yönetme.
-- Personel yönetimi.
-- Yetkilendirme yönetimi.
-- Ürün ve kategori yönetimi.
-- Masa düzenini yönetme.
-- Hazırlık istasyonlarını yönetme.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-040 | Sahip; şirket e-postasıyla veya giriş adresi (`portalAddress`) ve kullanıcı adıyla, personel ise giriş adresi ve kullanıcı adıyla giriş yapabilmeli | Implemented | BR-AUT-01–04 |
+| FR-041 | Girişte süreli bir erişim token'ı (JWT) verilmeli | Implemented | BR-AUT-05–08 |
+| FR-042 | Kullanıcı kendi parolasını değiştirebilmeli; eski oturumları kapanmalı | Implemented | BR-AUT-09–11 |
+| FR-043 | Parola tahmini denemeleri sınırlandırılmalı | Implemented | BR-AUT-12–14 |
+| FR-044 | Yönetici, unutulan personel parolasını sıfırlayabilmeli | Implemented | BR-AUT-15 |
+| FR-045 | Sahip, unuttuğu parolayı güvenli bir yolla sıfırlayabilmeli | Planned: API'de yolu yok | BR-AUT-16 |
+| FR-046 | Çıkış, açık oturumları görme ve tek oturumu kapatma sunulmalı | Not Decided | BR-AUT-17 |
+| FR-047 | Uzun vardiyalarda sık giriş gerektirmeyen bir oturum yöntemi olmalı | Not Decided | BR-AUT-17 |
 
-## 7.6 Raporlama
+### 6.5 İşlem kaydı (audit)
 
-- Günlük satış raporları.
-- Ürün bazlı satış raporları.
-- Ödeme yöntemlerine göre raporlama.
-- Personel bazlı işlem raporları.
-- Stok raporları.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-050 | Şirket, personel, rol ve izin değişiklikleri kaydedilmeli | Implemented | BR-AUD-01–07 |
+| FR-051 | Yetkili kullanıcı kendi işletmesinin kayıtlarını listeleyebilmeli | Implemented | BR-AUD-08 |
+| FR-052 | Giriş olayları sonradan incelenebilmeli | Not Decided | BR-AUD-09 |
+| FR-053 | Kayıtlar tarih, kullanıcı ve işlem türüne göre süzülebilmeli | Not Decided | – |
+| FR-054 | POS modüllerindeki kritik işlemler de kaydedilmeli | Planned | BR-AUD-10 |
 
-Raporlama kapsamı ve detayları ilerleyen aşamalarda belirlenecektir.
+### 6.6 Açık riskler
 
----
+Ayrıntıları `BUSINESS_RULES.md` Bölüm 7.2'dedir. Üçü de kodda **açıktır**.
 
-# 8. Fonksiyonel Olmayan Gereksinimler
-
-## 8.1 Performans
-
-- Sistem günlük işletme operasyonlarını gecikme yaşanmadan sürdürebilmelidir.
-- Kullanıcı işlemlerine makul sürelerde yanıt verilmelidir.
-- Eşzamanlı kullanıcı işlemleri desteklenebilmelidir.
-
-## 8.2 Güvenlik
-
-- Kullanıcı kimlik doğrulaması sağlanmalıdır.
-- Kullanıcılar yalnızca yetkili oldukları işlemleri gerçekleştirebilmelidir.
-- İşletmelerin verileri birbirinden izole edilmelidir.
-- Kritik işlemler kayıt altına alınmalıdır.
-
-## 8.3 Kullanılabilirlik
-
-- Sistem telefon, tablet ve bilgisayarlarda kullanılabilmelidir.
-- Arayüz farklı ekran boyutlarına uyum sağlamalıdır.
-- Kullanıcıların sistemi kolay öğrenebilmesi hedeflenmektedir.
-- Günlük operasyonlarda gereksiz işlem adımlarından kaçınılmalıdır.
-
-## 8.4 Ölçeklenebilirlik
-
-- Sistem yeni işletmelerin eklenmesini desteklemelidir.
-- Kullanıcı ve işlem sayısındaki artışa uyum sağlayabilmelidir.
-- Yeni modüllerin sisteme eklenebilmesi mümkün olmalıdır.
-
-## 8.5 İnternet Kesintisi
-
-- İnternet kesintilerinde henüz sunucuya aktarılmamış kullanıcı işlemlerinin korunması hedeflenmektedir.
-- Bağlantı yeniden sağlandığında bekleyen kayıtlar merkezi sisteme aktarılabilmelidir.
-- Senkronizasyon sırasında veri kaybı ve mükerrer işlem oluşması önlenmelidir.
-
-## 8.6 Elektrik Kesintisi
-
-- Elektrik kesintisi nedeniyle cihazların kapanması durumunda yerel olarak kaydedilmiş işlemler korunmalıdır.
-- Cihaz yeniden açıldığında senkronize edilmemiş kayıtlar erişilebilir olmalıdır.
-- Elektrik ve internet bağlantısı yeniden sağlandığında bekleyen işlemler aktarılabilmelidir.
-- Özel donanım satın alma zorunluluğu olmadan veri güvenliği sağlanması hedeflenmektedir.
-
-## 8.7 Veri Güvenliği ve Yedekleme
-
-- İşletme verileri güvenli şekilde saklanmalıdır.
-- Veritabanı yedekleme stratejisi oluşturulmalıdır.
-- Veri kaybı ve yetkisiz erişim riskleri azaltılmalıdır.
-- Kritik işlemlerin geçmişi gerektiğinde incelenebilmelidir.
+| No | Risk | Etkilenen gereksinim |
+|---|---|---|
+| U-03 | Boşluk eklenerek en az uzunluktan kısa şirket, kullanıcı veya rol adı kaydedilebilir | FR-001, FR-002, FR-010, FR-013, FR-020 |
+| U-04 | Kişi kendi izin yönetimi yetkisini dolaylı yollarla kaybedebilir | FR-034 |
+| U-05 | Başka şirketin rolünü atama denemesinde cevap kodu, rolün varlığını belli eder; atama yine reddedilir | FR-004 |
 
 ---
 
-# 9. Teknik Mimari
+## 7. Planlanan POS modülleri
 
-Bu bölümde sistemin teknik altyapısı, mimari tercihleri ve geliştirme yaklaşımı belirlenecektir.
+Bu bölümdeki özelliklerin **hiçbiri kodda yoktur**. Kurallarının açık kalan kısımları [BUSINESS_RULES.md](BUSINESS_RULES.md) içinde `Karar Bekliyor` olarak işaretlidir.
 
-Aşağıda "Karar verildi" olarak işaretlenen teknoloji tercihleri kesinleşmiştir. Diğer teknik konular henüz belirlenmemiştir.
+**Tenant izolasyonu:** Masa, ürün, adisyon, sipariş, ödeme ve stok verileri için izolasyon da henüz yoktur, çünkü bu tablolar oluşturulmadı. Her modül BR-TEN-04 kuralını kendi geliştirmesinde sağlamalı ve test etmelidir.
 
-## 9.1 Teknoloji Seçimleri
+### 7.1 Ürün, kategori ve menü
 
-- Backend teknolojisi: **Karar verildi** – Java 21 ve Spring Boot (Spring Web MVC, Spring Data JPA). Nesne eşleme için MapStruct, yardımcı kod üretimi için Lombok kullanılır.
-- Frontend teknolojisi: TBD.
-- Veritabanı: **Karar verildi** – PostgreSQL.
-- Veritabanı şema yönetimi: **Karar verildi** – Flyway migration'ları. Şema Hibernate üzerinden otomatik oluşturulmaz veya güncellenmez (`ddl-auto=none`).
-- Yerel veri saklama: TBD.
-- Dağıtım ve barındırma: TBD.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-100 | Ürün; ad, fiyat ve kategoriyle tanımlanabilmeli, pasifleştirilebilmeli | Planned | BR-PRO-01, 02 |
+| FR-101 | Kategori oluşturulabilmeli, düzenlenebilmeli ve pasifleştirilebilmeli | Planned | BR-PRO-03, 04 |
+| FR-102 | Ürün fiyatı değiştirilebilmeli; geçmiş siparişler etkilenmemeli | Planned | BR-PRO-05, 06 |
+| FR-103 | Porsiyon, boy ve ek malzeme gibi ürün seçenekleri | Not Decided | BR-PRO-07 |
+| FR-104 | Vergi oranı, indirim, ikram ve servis ücreti | Not Decided | BR-PRO-08 |
+| FR-110 | İşletme satışa sunduğu ürünlerden menü oluşturabilmeli | Planned | BR-MNU-01 |
+| FR-111 | Birden fazla, saatli veya müşteriye açık (QR) menü | Not Decided | BR-MNU-02 |
 
-## 9.2 Sistem Mimarisi
+### 7.2 Masa, adisyon ve sipariş
 
-Sistem mimarisi, modüllerin sorumlulukları ve aralarındaki iletişim şekli belirlenecektir.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-120 | Masa oluşturulabilmeli, düzenlenebilmeli ve gruplandırılabilmeli | Planned | BR-TBL-01, 02 |
+| FR-121 | Masaların boş veya dolu durumu görülebilmeli | Planned | BR-TBL-03, 04 |
+| FR-122 | Adisyon başka masaya taşınabilmeli | Not Decided | BR-TBL-06 |
+| FR-130 | Masaya adisyon açılabilmeli; açık adisyonlar görülebilmeli | Planned | BR-BIL-01–03 |
+| FR-131 | Adisyon toplamı ve ödeme durumu izlenebilmeli | Planned | BR-BIL-04 |
+| FR-132 | Yetkili kullanıcı adisyonu kapatabilmeli | Planned | BR-BIL-05, 06 |
+| FR-133 | Masasız satış: paket servis, gel-al veya hızlı satış | Not Decided | BR-BIL-08 |
+| FR-140 | Açık adisyona not içerebilen sipariş eklenebilmeli | Planned | BR-ORD-01, 02 |
+| FR-141 | Sipariş kalemleri ve miktarları değiştirilebilmeli | Planned | BR-ORD-04 |
+| FR-142 | Siparişin durumu izlenebilmeli | Planned | BR-ORD-03 |
+| FR-143 | Sipariş veya kalem, yetkiye bağlı olarak iptal edilebilmeli | Planned | BR-CAN-01–03 |
 
-## 9.3 Veritabanı Tasarımı
+### 7.3 Mutfak ve bar
 
-İşletme, kullanıcı, masa, adisyon, sipariş, ödeme, ürün ve stok verilerinin ilişkileri tasarlanacaktır.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-150 | Mutfak ve bar gibi hazırlık istasyonları tanımlanabilmeli | Planned | BR-KIT-01 |
+| FR-151 | Sipariş kalemleri ilgili istasyona iletilmeli | Planned | BR-KIT-02 |
+| FR-152 | Hazırlık personeli siparişleri görüp durumlarını değiştirebilmeli | Planned | BR-KIT-03–05 |
+| FR-153 | Hazır ürün ilgili personele bildirilmeli | Planned: bildirim yöntemi kararlaştırılmadı | BR-KIT-06 |
+| FR-154 | Mutfak veya müşteri fişi yazdırma | Not Decided | – |
 
-## 9.4 API Tasarımı
+### 7.4 Ödeme
 
-Frontend ve backend arasındaki iletişim standartları ve API sözleşmeleri belirlenecektir.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-160 | Açık adisyondan farklı yöntemlerle ödeme alınabilmeli | Planned | BR-PAY-01, 02 |
+| FR-161 | Parçalı ödeme yapılabilmeli | Planned | BR-PAY-03 |
+| FR-162 | Ödeme geçmişi görülebilmeli | Planned | BR-PAY-05 |
+| FR-163 | Yetkili kullanıcı ödeme iptali ve iade yapabilmeli | Planned | BR-CAN-04–06 |
+| FR-164 | Banka POS cihazı veya ödeme kuruluşu entegrasyonu | Not Decided | – |
+| FR-165 | Yazar kasa ve e-belge gibi mali yükümlülüklere uyum | Not Decided: uzman görüşü gerekli | – |
+| FR-166 | Kasa açılışı, kapanışı ve gün sonu sayımı | Not Decided | BR-PAY-06 |
 
-- **Karar verildi:** Hata cevapları tek merkezden yönetilir ve RFC 9457 `ProblemDetail` formatında döner.
-- Kimlik doğrulama ve yetkilendirme tamamlanana kadar işletme oluşturma, listeleme veya değiştirme için herkese açık uç nokta sunulmaz. İşletme oluşturma, işletme sahibinin kayıt ve onboarding akışının bir parçası olacaktır (akış henüz tanımlanmamıştır).
+### 7.5 Stok, envanter ve reçete
 
-## 9.5 Dağıtım ve Altyapı
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-170 | İşletme stok takibini açabilmeli veya kapatabilmeli | Planned | BR-STK-01 |
+| FR-171 | Stok kalemleri ve miktarları izlenebilmeli | Planned | BR-STK-02 |
+| FR-172 | Stok hareketleri kaydedilmeli | Planned | BR-STK-03 |
+| FR-173 | Sayım, fire, düşük stok uyarısı ve tedarikçi takibi | Not Decided | BR-STK-07 |
+| FR-180 | Ürüne, stok kalemlerinden oluşan reçete tanımlanabilmeli | Planned | BR-STK-04 |
+| FR-181 | Satışın stok tüketimi hesaplanabilmeli | Planned | BR-STK-05, 06 |
 
-Uygulamanın barındırılacağı ortam, yayınlama süreçleri, yedekleme ve izleme altyapısı belirlenecektir.
+### 7.6 Müşteri, vardiya ve raporlama
+
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-190 | Müşteri kaydı tutulabilmeli ve geçmişi görülebilmeli | Planned | BR-CUS-01 |
+| FR-191 | Puan, ödül veya kampanya temelli sadakat sistemi | Not Decided | BR-CUS-02 |
+| FR-200 | Vardiya başlangıcı ve bitişi kaydedilebilmeli | Planned: MVP sonrası | BR-SHF-01 |
+| FR-210 | Günlük, ürün bazlı ve ödeme yöntemine göre satış raporları | Planned: ayrıntılar açık | – |
+| FR-211 | Personel işlem ve stok raporları | Planned: ayrıntılar açık | – |
+| FR-212 | Vardiya bazlı rapor ve personel performansı | Not Decided | BR-SHF-02 |
 
 ---
 
-# 10. Test ve Yayınlama
+## 8. Platform gereksinimleri
 
-## 10.1 Test Stratejisi
+### 8.1 Arayüz ve offline çalışma
 
-- Birim testleri.
-- Entegrasyon testleri.
-- Uçtan uca testler.
-- Yetkilendirme testleri.
-- Eşzamanlı işlem testleri.
-- İnternet ve elektrik kesintisi senaryolarının test edilmesi.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-220 | Telefon, tablet ve bilgisayarda çalışan bir arayüz | Planned: teknoloji Not Decided | BR-PRM-13 |
+| FR-230 | İnternet veya elektrik kesintisinde, cihaza kaydedilmiş işlemler korunmalı | Planned: yöntem Not Decided | BR-OFF-01, 02 |
+| FR-231 | Bağlantı dönünce bekleyen işlemler, çift kayıt oluşmadan merkeze aktarılmalı | Planned: yöntem Not Decided | BR-OFF-03 |
+| FR-232 | Kesinti sırasında yapılabilecek işlemler belirlenmeli | Not Decided | BR-OFF-04, 05 |
 
-## 10.2 Pilot Uygulama
+### 8.2 Abonelik, platform ve şube
 
-- İlk aşamada bir pilot kafe ile gerçek kullanım gerçekleştirilecektir.
-- Kullanıcı geri bildirimleri toplanacaktır.
-- Gerçek işletme operasyonlarında karşılaşılan problemler belirlenecektir.
-- Pilot uygulama sonuçlarına göre ürün iyileştirilecektir.
-
-## 10.3 Kabul Kriterleri
-
-Her modül için geliştirme öncesinde kabul kriterleri belirlenecektir.
-
-Bir özelliğin tamamlanmış sayılabilmesi için tanımlanan iş kurallarını karşılaması ve ilgili testlerden geçmesi gerekecektir.
-
-## 10.4 Yayına Alma
-
-- Test ortamı oluşturulacaktır.
-- Üretim ortamı hazırlanacaktır.
-- Yayınlama ve geri dönüş süreçleri tanımlanacaktır.
-- İlk müşterilerin sisteme dahil edilmesi planlanacaktır.
-
-## 10.5 Bakım ve Destek
-
-- Sistem hatalarının takip edilmesi.
-- Güvenlik güncellemelerinin uygulanması.
-- Kullanıcı geri bildirimlerinin değerlendirilmesi.
-- Teknik destek süreçlerinin oluşturulması.
-- Sistem performansının izlenmesi.
+| Kimlik | Gereksinim | Durum | Kurallar |
+|---|---|---|---|
+| FR-240 | Deneme süresi ve abonelik durumu yönetilebilmeli | Planned | BR-SUB-01 |
+| FR-241 | Abonelik bedeli tahsil edilebilmeli | Planned: yöntem Not Decided | BR-SUB-01 |
+| FR-242 | Masera ekibi müşterileri yönetip destek verebilmeli | Not Decided | BR-COM-11 |
+| FR-250 | Aynı kurulum birden çok bağımsız şirkete hizmet vermeli | Implemented: yalnızca mevcut modüller | BR-TEN-01–03 |
+| FR-251 | Bir şirketin birden fazla şubesi yönetilebilmeli | Planned: MVP sonrası, model Not Decided | BR-TEN-05 |
+| FR-252 | Aynı kişi tek hesapla birden fazla şirkette çalışabilmeli | Not Decided | BR-TEN-05 |
 
 ---
 
-# Doküman Durumu
+## 9. Fonksiyonel olmayan gereksinimler
 
-Bu doküman ürünün başlangıç gereksinimlerini ve genel kapsamını tanımlayan taslak niteliğindedir.
+### 9.1 Güvenlik ve gizlilik
 
-Henüz kesinleştirilmemiş kararlar, ilgili bölümlerde açık bırakılmıştır.
+| Kimlik | Gereksinim | Durum |
+|---|---|---|
+| NFR-001 | Şirketler arası veri izolasyonu uygulama ve veritabanı katmanında sağlanmalı | Implemented: yalnızca mevcut tablolar (BR-TEN-01–03); audit tablosundaki veritabanı kısıtının ayrı testi yok. POS tabloları Planned (BR-TEN-04) |
+| NFR-002 | Parolalar geri çevrilemez biçimde (BCrypt) saklanmalı ve cevaplarda yer almamalı | Implemented |
+| NFR-003 | Zayıf veya geçersiz JWT anahtarıyla uygulama açılmamalı | Implemented |
+| NFR-004 | Giriş, kayıt ve sağlık kontrolü dışındaki adresler kimlik doğrulaması istemeli | Implemented |
+| NFR-005 | Hata cevapları tek biçimde olmalı, iç ayrıntıları göstermemeli | Implemented |
+| NFR-006 | Üretimde bağlantılar HTTPS ile korunmalı | Planned |
+| NFR-007 | JWT anahtarı, bütün oturumları kapatmadan değiştirilebilmeli | Not Decided |
+| NFR-008 | Kişisel veriler için saklama, silme ve aydınlatma kuralları (KVKK) | Not Decided: uzman görüşü gerekli |
 
-Ürün geliştirme sürecinde yeni gereksinimler eklenecek, mevcut kararlar güncellenecek ve kapsam dışına alınan özellikler ayrıca belirtilecektir.
+### 9.2 Performans ve ölçeklenebilirlik
+
+| Kimlik | Gereksinim | Durum |
+|---|---|---|
+| NFR-010 | Günlük işlemler yoğun saatlerde gecikmeden yapılabilmeli | Planned: ölçüm yok, sayısal hedef Not Decided |
+| NFR-011 | Aynı anda yapılan işlemler veriyi bozmamalı | Partially Implemented: benzersizlik ve parola sürümü korunuyor; aynı alanı değiştiren iki kullanıcıda son yazan kazanır |
+| NFR-012 | Listeler sayfalanmalı | Partially Implemented: personel, rol ve audit listeleri sayfalı; izin kataloğu tek liste |
+| NFR-013 | Artan işletme ve kullanıcı sayısı desteklenmeli | Planned: giriş sınırı sayaçları bugün tek sunucuya göredir |
+
+### 9.3 Süreklilik ve işletim
+
+| Kimlik | Gereksinim | Durum |
+|---|---|---|
+| NFR-020 | Veri düzenli yedeklenmeli, geri yükleme denenmeli | Planned |
+| NFR-021 | Sağlık durumu izlenebilmeli ve istekler bir kimlikle takip edilebilmeli | Implemented |
+| NFR-022 | Merkezi log, izleme ve uyarı sistemi olmalı | Planned |
+| NFR-023 | Çalışma süresi hedefi ve kabul edilebilir veri kaybı | Not Decided |
+| NFR-024 | Her değişiklikte testler otomatik çalışmalı (CI) | Planned |
+
+### 9.4 Kullanılabilirlik
+
+| Kimlik | Gereksinim | Durum |
+|---|---|---|
+| NFR-030 | Arayüz farklı ekran boyutlarına uymalı | Planned |
+| NFR-031 | Sık yapılan işler az adımla tamamlanmalı, sistem kolay öğrenilmeli | Planned: ölçüt Not Decided |
+| NFR-032 | Özel donanım satın alma zorunluluğu olmamalı | Planned |
+| NFR-033 | Arayüz dilleri ve erişilebilirlik düzeyi | Not Decided |
+
+---
+
+## 10. Teknik kararlar
+
+| Konu | Karar | Durum |
+|---|---|---|
+| Backend | Java 21, Spring Boot, Spring Web MVC, Spring Data JPA | Implemented |
+| Yardımcılar | MapStruct, Lombok | Implemented |
+| Veritabanı | PostgreSQL | Implemented |
+| Şema yönetimi | Yalnızca Flyway; Hibernate şemayı değiştirmez (`ddl-auto=none`) | Implemented |
+| Kimlik doğrulama | HS256 imzalı JWT; sunucuda oturum tutulmaz | Implemented |
+| Mimari | Tek uygulama içinde modüllere ayrılmış yapı | Implemented: modül sınırları otomatik denetlenmiyor |
+| Hata biçimi | Bütün endpoint'lerde `CustomErrorResponse` | Implemented |
+| Frontend | – | Not Decided |
+| Yerel veri saklama ve senkronizasyon | – | Not Decided |
+| Barındırma ve dağıtım | – | Not Decided |
+
+**Geçmiş karar:** Hata cevapları için RFC 9457 `ProblemDetail` biçimi seçilmişti. Mevcut API sözleşmesini korumak için bırakıldı.
+
+Tablolar için [DB_SCHEMA.md](database/DB_SCHEMA.md) dosyasına bakın.
+
+---
+
+## 11. Test, pilot ve yayına alma
+
+- **Test türleri:** Birim, entegrasyon ve yetkilendirme testleri vardır. Arayüz, yük ve kesinti testleri henüz yoktur.
+- **Tamamlanma ölçütü:** Bir özellik, iş kurallarını karşıladığında ve ilgili testlerden geçtiğinde tamamlanmış sayılır. Kabul kriterleri geliştirmeden önce yazılır.
+- **Pilot:** İlk gerçek kullanım bir pilot kafede yapılacak; sonuçlara göre ürün iyileştirilecek.
+- **Yayına alma:** Test ve üretim ortamları, yayınlama ve geri dönüş süreçleri henüz tanımlanmadı.
+- **Destek:** Hata takibi, güvenlik güncellemeleri, izleme ve müşteri desteği süreçleri kurulacak.
+
+---
+
+## 12. Karar bekleyen ürün konuları
+
+İş kuralı düzeyindeki açık konular `BUSINESS_RULES.md` Bölüm 6'dadır.
+
+| No | Karar | İlgili gereksinim |
+|---|---|---|
+| PD-01 | MVP kapsamı; temel ve gelişmiş stok arasındaki sınır | Bölüm 4 |
+| PD-02 | Hazır rol şablonları sunulacak mı? | FR-020 |
+| PD-03 | Offline çalışmanın kapsamı ve yöntemi | FR-230–232 |
+| PD-04 | Arayüz teknolojisi ve uygulama türü | FR-220 |
+| PD-05 | Uzun oturum, çıkış ve cihaz yönetimi | FR-046, FR-047 |
+| PD-06 | Platform yönetimi ve müşteri desteğinin sınırları | FR-242 |
+| PD-07 | Paketler, nihai fiyat ve tahsilat yöntemi | FR-240, FR-241 |
+| PD-08 | Şube modeli ve tek hesapla çok şirket | FR-251, FR-252 |
+| PD-09 | Masasız satış ilk sürümde olacak mı? | FR-133 |
+| PD-10 | Yazıcı, ödeme cihazı ve mali sistem entegrasyonları | FR-154, FR-164, FR-165 |
+| PD-11 | Ürün seçenekleri, vergi, indirim, ikram ve servis ücreti | FR-103, FR-104 |
+| PD-12 | Menü türleri | FR-111 |
+| PD-13 | Kasa ve gün sonu işlemleri | FR-166 |
+| PD-14 | Sayım, fire, uyarı ve tedarikçi kapsamı | FR-173 |
+| PD-15 | Sadakat sistemi ve raporların ayrıntısı | FR-191, FR-210–212 |
+| PD-16 | Giriş olaylarının kaydı ve audit süzgeçleri | FR-052, FR-053 |
+| PD-17 | Performans, çalışma süresi ve veri kaybı hedefleri | NFR-010, NFR-023 |
+| PD-18 | KVKK, saklama süreleri ve anahtar değişimi | NFR-007, NFR-008 |
+| PD-19 | Barındırma ve dağıtım | NFR-006, NFR-020, NFR-022 |
+| PD-20 | Arayüz dilleri, erişilebilirlik ve kullanım ölçütleri | NFR-031, NFR-033 |
+
+---
+
+## 13. Uygulanan gereksinimlerin kod ve test karşılıkları
+
+`Partially Implemented` gereksinimlerde (\*) yalnızca uygulanan kısmın karşılığı verilir; eksik kısmı ilgili satırdadır.
+
+Son kayıtlı çalıştırmada (18 Aralık 2026) 456 testin tamamı geçti. Testler bu doküman güncellemesi için yeniden çalıştırılmadı; kaynak kod o çalıştırmadan beri değişmedi.
+
+Sınıflar `backend/src/main/java/com/maserapos`, testler `backend/src/test/java/com/maserapos` altındadır.
+
+| Gereksinim | Kaynak kod | Test |
+|---|---|---|
+| FR-001\* | `CompanyServiceImpl.createCompany` | `CompanyControllerIntegrationTest`, `AuditFailureRollbackIntegrationTest` |
+| FR-002\* | `CompanyServiceImpl.getCompany`, `updateCompany` | `CompanyControllerIntegrationTest`, `CompanyEmailProtectionIntegrationTest` |
+| FR-003\* | `CompanyServiceImpl.deleteCompany`, `activateCompany` | `CompanyControllerIntegrationTest`, `PermissionIntegrationTest` |
+| FR-004, FR-250, NFR-001 | `CurrentUserService`, şirket koşullu repository sorguları, V3 ve V6–V8 yabancı anahtarları | `CompanyUserRoleRelationshipIntegrationTest`, `PermissionIntegrationTest`, `UserControllerIntegrationTest`, `RoleControllerIntegrationTest` |
+| FR-010\* | `UserServiceImpl.createUser` | `UserControllerIntegrationTest`, `ConcurrentUsernameIntegrationTest` |
+| FR-012 | `UserServiceImpl.getUser`, `getUsers` | `UserControllerIntegrationTest` |
+| FR-013\* | `UserServiceImpl.updateUser` | `UserControllerIntegrationTest`, `UserServiceImplTest` |
+| FR-014 | `UserServiceImpl.deleteUser`, `activateUser` | `UserControllerIntegrationTest`, `PermissionIntegrationTest` |
+| FR-015 | `PermissionService.requireActorCanManageUser` | `UserManagementBoundaryIntegrationTest`, `PasswordTakeoverProtectionIntegrationTest`, `PrivilegeReductionIntegrationTest` |
+| FR-020\* | `RoleServiceImpl` | `RoleControllerIntegrationTest`, `RoleServiceImplTest` |
+| FR-021 | `OwnerProtectedException` kullanan `UserServiceImpl`, `RoleServiceImpl` ve `PermissionService` metotları | `OwnerProtectionIntegrationTest` |
+| FR-030 | `PermissionCode`, `PermissionService.getCatalog`, V6 | `PermissionIntegrationTest` |
+| FR-031 | `PermissionService.setRolePermissions` | `PermissionIntegrationTest` |
+| FR-032 | `PermissionService.setUserPermissions` | `PermissionIntegrationTest` |
+| FR-033 | `AuthorizationService.has`, `PermissionRepository.decide` | `PermissionIntegrationTest` |
+| FR-034\* | `PermissionService.requireActorHolds`, `requireActorCanManageUser`; `PermissionRepository.findEffectiveCodesOfUsersLosing` | `PermissionIntegrationTest`, `PrivilegeReductionIntegrationTest` |
+| FR-040 | `AuthenticationService.login` | `AuthenticationIntegrationTest` |
+| FR-041 | `JwtService.generateToken`, `JwtConfig` | `AuthenticationIntegrationTest`, `JwtConfigTest` |
+| FR-042 | `PasswordChangeService.changeOwnPassword`, `UserRepository.incrementTokenVersion`, V9 | `ChangeOwnPasswordIntegrationTest`, `PasswordChangeTokenInvalidationIntegrationTest` |
+| FR-043 | `LoginRateLimiter` | `LoginRateLimiterTest`, `LoginRateLimitIntegrationTest`, `TrustedProxyIntegrationTest`, `ForwardedHeaderIgnoredIntegrationTest` |
+| FR-044 | `UserServiceImpl.updateUser` | `PasswordTakeoverProtectionIntegrationTest`, `PasswordChangeTokenInvalidationIntegrationTest` |
+| FR-050 | `AuditLogService.record`, V7 | `AuditLogIntegrationTest`, `AuditFailureRollbackIntegrationTest` |
+| FR-051 | `AuditLogService.getAuditLogs` | `AuditLogIntegrationTest` |
+| NFR-002 | `SecurityConfig.passwordEncoder`, `UserResponse` | `UserControllerIntegrationTest`, `CompanyControllerIntegrationTest` |
+| NFR-003 | `JwtConfig.secretKey` | `JwtConfigTest` |
+| NFR-004 | `SecurityConfig.securityFilterChain` | `PermissionIntegrationTest`, `InfrastructureIntegrationTest` |
+| NFR-005 | `GlobalExceptionHandler`, `SecurityErrorHandler` | `PermissionIntegrationTest`, `UserControllerIntegrationTest` |
+| NFR-011\* | V8 benzersiz indeksleri, `User` ve `Company` üzerindeki `DynamicUpdate`, `UserRepository.incrementTokenVersion` | `ConcurrentUsernameIntegrationTest`, `PasswordChangeTokenInvalidationIntegrationTest`, `CompanyEmailProtectionIntegrationTest` |
+| NFR-012\* | `UserServiceImpl.getUsers`, `RoleServiceImpl.getRoles`, `AuditLogService.getAuditLogs` | `UserControllerIntegrationTest` |
+| NFR-021 | `CorrelationIdFilter`, Actuator `health` | `InfrastructureIntegrationTest` |
+
+**Testlerin sınırı:** Entegrasyon testlerinin çoğu kimliği test aracıyla verir. Gerçek girişten alınan token `AuthenticationIntegrationTest`, `ChangeOwnPasswordIntegrationTest` ve `PasswordChangeTokenInvalidationIntegrationTest` gibi testlerde kullanılır. U-04'teki dolaylı yolların testi yoktur.
