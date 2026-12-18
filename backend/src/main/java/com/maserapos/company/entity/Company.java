@@ -16,7 +16,7 @@ public class Company {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID uuid;
 
-    @Column(nullable = false, unique = false, length = 50)
+    @Column(nullable = false, length = 50)
     private String companyName;
 
     @Column(nullable = false, unique = true, length = 50)
@@ -24,6 +24,8 @@ public class Company {
 
     @Column(unique = true)
     String phone;
+    @Column(nullable = false, unique = true)
+    private UUID portalAddress;
 
     @Column(nullable = false)
     private Boolean isActive;
@@ -39,6 +41,7 @@ public class Company {
         this.isActive = true;
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
+        this.portalAddress = UUID.randomUUID();
     }
 
     @PreUpdate

@@ -9,6 +9,7 @@ public record CompanyResponse(
         String contactEmail,
         String phone,
         Boolean isActive,
+        UUID portalAddress,
         Instant createdAt,
         Instant updatedAt
 ) {
