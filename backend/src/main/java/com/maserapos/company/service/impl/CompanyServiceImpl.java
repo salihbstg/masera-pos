@@ -4,6 +4,8 @@ import com.maserapos.company.dto.CompanyResponse;
 import com.maserapos.company.dto.CreateCompanyRequest;
 import com.maserapos.company.dto.UpdateCompanyRequest;
 import com.maserapos.company.entity.Company;
+import com.maserapos.company.exception.CompanyAlreadyExistsException;
+import com.maserapos.company.exception.CompanyNotFoundException;
 import com.maserapos.company.mapper.CompanyMapper;
 import com.maserapos.company.repository.CompanyRepository;
 import com.maserapos.company.service.CompanyService;
@@ -16,10 +18,8 @@ import com.maserapos.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -107,7 +107,7 @@ public class CompanyServiceImpl implements CompanyService {
 
     private Company findCompany(UUID uuid) {
         return companyRepository.findById(uuid)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Şirket bulunamadı."));
+                .orElseThrow(CompanyNotFoundException::new);
     }
 
     private String normalizeEmail(String email) {
@@ -118,12 +118,12 @@ public class CompanyServiceImpl implements CompanyService {
         return (phone == null || phone.isBlank()) ? null : phone.trim();
     }
 
-    private ResponseStatusException emailConflict() {
-        return new ResponseStatusException(HttpStatus.CONFLICT, "Bu email ile kayıtlı bir şirket zaten var.");
+    private CompanyAlreadyExistsException emailConflict() {
+        return new CompanyAlreadyExistsException("Bu email ile kayıtlı bir şirket zaten var.");
     }
 
-    private ResponseStatusException phoneConflict() {
-        return new ResponseStatusException(HttpStatus.CONFLICT, "Bu telefon ile kayıtlı bir şirket zaten var.");
+    private CompanyAlreadyExistsException phoneConflict() {
+        return new CompanyAlreadyExistsException("Bu telefon ile kayıtlı bir şirket zaten var.");
     }
     private void createRootUser(UUID companyUuid,String password){
         RoleResponse roleResponse = roleService.createRole(

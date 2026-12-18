@@ -8,6 +8,12 @@ import com.maserapos.user.dto.CreateUserRequest;
 import com.maserapos.user.dto.UpdateUserRequest;
 import com.maserapos.user.dto.UserResponse;
 import com.maserapos.user.entity.User;
+import com.maserapos.user.exception.DuplicateUsernameException;
+import com.maserapos.user.exception.InvalidCreatorException;
+import com.maserapos.user.exception.InvalidUserRoleException;
+import com.maserapos.user.exception.UserCompanyNotFoundException;
+import com.maserapos.user.exception.UserNotFoundException;
+import com.maserapos.user.exception.UserRoleNotFoundException;
 import com.maserapos.user.mapper.UserMapper;
 import com.maserapos.user.repository.UserRepository;
 import com.maserapos.user.service.UserService;
@@ -16,11 +22,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +44,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
         Company company = companyRepository.findById(request.companyUuid())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Şirket bulunamadı."));
+                .orElseThrow(UserCompanyNotFoundException::new);
         String username = request.username().trim();
 
         if (userRepository.existsByCompany_UuidAndUsernameIgnoreCase(company.getUuid(), username)) {
@@ -56,7 +60,7 @@ public class UserServiceImpl implements UserService {
         if (request.createdByUuid() != null) {
             User creator = findUser(request.createdByUuid());
             if (!creator.getCompany().getUuid().equals(company.getUuid())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Oluşturan kullanıcı aynı şirkete ait olmalıdır.");
+                throw new InvalidCreatorException();
             }
             user.setCreatedBy(creator);
         }
@@ -122,19 +126,19 @@ public class UserServiceImpl implements UserService {
 
     private User findUser(UUID uuid) {
         return userRepository.findById(uuid)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı."));
+                .orElseThrow(UserNotFoundException::new);
     }
 
     private Role findRoleOfCompany(UUID roleUuid, UUID companyUuid) {
         Role role = roleRepository.findById(roleUuid)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol bulunamadı."));
+                .orElseThrow(UserRoleNotFoundException::new);
         if (role.getCompany() == null || !role.getCompany().getUuid().equals(companyUuid)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rol bu şirkete ait değil.");
+            throw new InvalidUserRoleException();
         }
         return role;
     }
 
-    private ResponseStatusException usernameConflict() {
-        return new ResponseStatusException(HttpStatus.CONFLICT, "Bu şirkette aynı kullanıcı adı zaten var.");
+    private DuplicateUsernameException usernameConflict() {
+        return new DuplicateUsernameException();
     }
 }

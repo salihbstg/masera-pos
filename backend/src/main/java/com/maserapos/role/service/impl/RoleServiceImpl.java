@@ -6,6 +6,10 @@ import com.maserapos.role.dto.CreateRoleRequest;
 import com.maserapos.role.dto.RoleResponse;
 import com.maserapos.role.dto.UpdateRoleRequest;
 import com.maserapos.role.entity.Role;
+import com.maserapos.role.exception.DuplicateRoleNameException;
+import com.maserapos.role.exception.RoleCompanyNotFoundException;
+import com.maserapos.role.exception.RoleInUseException;
+import com.maserapos.role.exception.RoleNotFoundException;
 import com.maserapos.role.mapper.RoleMapper;
 import com.maserapos.role.repository.RoleRepository;
 import com.maserapos.role.service.RoleService;
@@ -13,10 +17,8 @@ import com.maserapos.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -33,7 +35,7 @@ public class RoleServiceImpl implements RoleService {
     @Transactional
     public RoleResponse createRole(CreateRoleRequest request) {
         Company company = companyRepository.findById(request.companyUuid())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Şirket bulunamadı."));
+                .orElseThrow(RoleCompanyNotFoundException::new);
         String name = request.name().trim();
 
         if (roleRepository.existsByCompany_UuidAndNameIgnoreCase(company.getUuid(), name)) {
@@ -80,17 +82,17 @@ public class RoleServiceImpl implements RoleService {
     public void deleteRole(UUID uuid) {
         Role role = findRole(uuid);
         if (userRepository.existsByRole_Uuid(uuid)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bu role atanmış kullanıcılar var, silinemez.");
+            throw new RoleInUseException();
         }
         roleRepository.delete(role);
     }
 
     private Role findRole(UUID uuid) {
         return roleRepository.findById(uuid)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rol bulunamadı."));
+                .orElseThrow(RoleNotFoundException::new);
     }
 
-    private ResponseStatusException nameConflict() {
-        return new ResponseStatusException(HttpStatus.CONFLICT, "Bu şirkette aynı isimde bir rol zaten var.");
+    private DuplicateRoleNameException nameConflict() {
+        return new DuplicateRoleNameException();
     }
 }

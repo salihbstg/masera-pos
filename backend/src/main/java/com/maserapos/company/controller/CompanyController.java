@@ -5,6 +5,7 @@ import com.maserapos.company.dto.CreateCompanyRequest;
 import com.maserapos.company.dto.UpdateCompanyRequest;
 import com.maserapos.company.service.CompanyService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -57,4 +58,5 @@ public class CompanyController {
         companyService.deleteCompany(uuid);
         return ResponseEntity.noContent().build();
     }
+
 }
